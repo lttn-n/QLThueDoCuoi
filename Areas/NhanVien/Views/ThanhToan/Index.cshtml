@@ -1,96 +1,266 @@
-@{ ViewBag.Title = "Thu chi & tiền cọc"; ViewBag.PageKey = "admin_payments"; Layout = "~/Areas/NhanVien/Views/Shared/_LayoutNhanVien.cshtml"; }
-@* Khung giao diện: dữ liệu mẫu tĩnh. Nhóm phụ trách thay bằng Model lấy từ SQL; chưa có xử lý ghi dữ liệu. *@
+
+@model List<Dictionary<string, object?>>
+
+@functions {
+    public string TiengViet(object? value)
+    {
+        var ma = Convert.ToString(value);
+
+        return ma switch
+        {
+            "CHO_XAC_NHAN" => "Chờ xác nhận",
+            "DA_XAC_NHAN" => "Đã xác nhận",
+            "DANG_THUE" => "Đang thuê",
+            "HOAN_TAT" => "Hoàn tất",
+            "DA_HUY" => "Đã hủy",
+
+            "GIU_CHO" => "Giữ chỗ",
+            "DA_GIAO" => "Đã giao",
+            "DA_TRA" => "Đã trả",
+
+            "THU_COC" => "Thu tiền cọc",
+            "HOAN_COC" => "Hoàn tiền cọc",
+            "THU_THUE" => "Thu tiền thuê",
+            "HOAN_THUE" => "Hoàn tiền thuê",
+            "THU_PHUPHI" => "Thu phụ phí",
+            "HOAN_PHUPHI" => "Hoàn phụ phí",
+
+            "TIENMAT" => "Tiền mặt",
+            "CHUYENKHOAN" => "Chuyển khoản",
+
+            "CHO_XU_LY" => "Chờ xử lý",
+            "THANH_CONG" => "Thành công",
+            "THAT_BAI" => "Thất bại",
+
+            _ => ma ?? ""
+        };
+    }
+
+    public string Tien(object? value)
+    {
+        if (value == null || value == DBNull.Value)
+            return "0 đ";
+
+        return Convert.ToDecimal(value).ToString(
+            "N0",
+            System.Globalization.CultureInfo.GetCultureInfo("vi-VN")
+        ) + " đ";
+    }
+}
+
+@{
+    ViewBag.Title = "Thu và hoàn tiền";
+    ViewBag.PageKey = "admin_payments";
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/css/nhan-vien-my.css" />
+}
+
 <div class="page-head">
-<div>
-<span class="eyebrow">DRAGNEEL / NHÂN VIÊN</span>
-<h1>Thu chi & tiền cọc</h1>
-<p>Theo dõi riêng tiền thuê, tiền cọc và phụ phí.</p>
+    <div>
+        <span class="eyebrow">DRAGNEEL / NHÂN VIÊN</span>
+        <h1>Thu và hoàn tiền</h1>
+    </div>
 </div>
-</div>
-<div class="split">
-<div>
-<div class="table-wrap">
-<table >
-<thead>
-<tr>
-<th>Mã đơn</th>
-<th>Loại giao dịch</th>
-<th>Số tiền</th>
-<th>Kết quả</th>
-</tr>
-</thead>
-<tbody>
-<tr >
-<td>DH001</td>
-<td>Thu tiền thuê</td>
-<td>2.800.000₫</td>
-<td>
-<span class="status green">Thành công</span>
-</td>
-</tr>
-<tr >
-<td>DH001</td>
-<td>Thu cọc</td>
-<td>2.000.000₫</td>
-<td>
-<span class="status green">Thành công</span>
-</td>
-</tr>
-<tr >
-<td>DH003</td>
-<td>Thu tiền thuê</td>
-<td>1.800.000₫</td>
-<td>
-<span class="status green">Thành công</span>
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-<div class="card">
-<h2>Ghi nhận giao dịch</h2>
-<form data-ui-only>
-<label class="field">
-<span>Mã đơn</span>
-<input type="text" name="MaDonThue" value="DH001" />
-</label>
-<label class="field">
-<span>Loại giao dịch</span>
-<select name="LoaiGiaoDich">
-<option>Thu tiền thuê</option>
-<option>Thu cọc</option>
-<option>Hoàn cọc</option>
-<option>Thu phụ phí</option>
-<option>Hoàn tiền thuê</option>
-<option>Hoàn phụ phí</option>
-</select>
-</label>
-<label class="field">
-<span>Số tiền (đ)</span>
-<input type="number" name="SoTien" value="" min="1"/>
-</label>
-<label class="field">
-<span>Phương thức</span>
-<select name="PhuongThuc">
-<option>Tiền mặt</option>
-<option>Chuyển khoản</option>
-</select>
-</label>
-<label class="field">
-<span>Mã tham chiếu / biên lai</span>
-<input type="text" name="MaThamChieu" value="" />
-</label>
-<div class="form-actions">
-<button type="button" class="btn primary" disabled aria-disabled="true">Ghi nhận giao dịch</button>
-</div>
+
+@if (TempData["Error"] is string err)
+{
+    <p class="my-error" role="alert">@err</p>
+}
+
+@if (TempData["Success"] is string ok)
+{
+    <p class="my-success" role="status">@ok</p>
+}
+
+@{
+    var orders =
+        (List<Dictionary<string, object?>>)ViewBag.Orders;
+}
+
+<p>
+    Chỉ ghi nhận giao dịch sau khi đã thực hiện thu tiền
+    hoặc hoàn tiền. Hệ thống không tự động chuyển tiền
+    qua ngân hàng.
+</p>
+
+<form class="my-form"
+      asp-action="Record"
+      method="post">
+
+    <label>
+        Đơn thuê
+
+        <select name="id" required>
+
+            <option value="">Chọn đơn thuê</option>
+
+            @foreach (var o in orders)
+            {
+                <option value="@(o["MaDonThue"])">
+
+                    #@(o["MaDonThue"])
+                    - @(o["TenNguoiNhan"])
+                    | @TiengViet(o["TrangThai"])
+                    | Cọc: @Tien(o["Coc"])
+                    | Thuê: @Tien(o["Thue"])
+                    | Phụ phí: @Tien(o["PhuPhi"])
+
+                </option>
+            }
+
+        </select>
+    </label>
+
+    <label>
+        Loại giao dịch
+
+        <select name="loai" required>
+
+            <option value="THU_COC">
+                Thu tiền cọc
+            </option>
+
+            <option value="HOAN_COC">
+                Hoàn tiền cọc
+            </option>
+
+            <option value="THU_THUE">
+                Thu tiền thuê
+            </option>
+
+            <option value="HOAN_THUE">
+                Hoàn tiền thuê
+            </option>
+
+            <option value="THU_PHUPHI">
+                Thu phụ phí
+            </option>
+
+            <option value="HOAN_PHUPHI">
+                Hoàn phụ phí
+            </option>
+
+        </select>
+    </label>
+
+    <label>
+        Số tiền
+
+        <input type="number"
+               name="tien"
+               min="0.01"
+               step="0.01"
+               placeholder="Nhập số tiền"
+               required />
+    </label>
+
+    <label>
+        Phương thức
+
+        <select name="pt" required>
+
+            <option value="TIENMAT">
+                Tiền mặt
+            </option>
+
+            <option value="CHUYENKHOAN">
+                Chuyển khoản
+            </option>
+
+        </select>
+    </label>
+
+    <label>
+        Mã tham chiếu
+
+        <input name="thamChieu"
+               maxlength="150"
+               placeholder="Nhập mã tham chiếu" />
+    </label>
+
+    <button type="submit"
+            class="btn"
+            data-confirm="Xác nhận số tiền đã được thu hoặc hoàn trên thực tế?">
+
+        Ghi nhận giao dịch
+
+    </button>
+
 </form>
+
+<div class="toolbar">
+
+    <input type="search"
+           data-table-search="#my-table"
+           placeholder="Tìm kiếm giao dịch..." />
+
 </div>
-</div>
-<div class="note">
-<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<circle cx="12" cy="12" r="9"/>
-<path d="M12 6v6l4 2"/>
-</svg>
-<span>Chỉ ghi nhận thành công sau khi xác minh khoản tiền thật. Cọc không phải doanh thu.</span>
+
+<div class="table-wrap">
+
+    <table id="my-table">
+
+        <thead>
+
+            <tr>
+                <th>Mã giao dịch</th>
+                <th>Đơn thuê</th>
+                <th>Khách hàng</th>
+                <th>Loại giao dịch</th>
+                <th>Số tiền</th>
+                <th>Phương thức</th>
+                <th>Trạng thái</th>
+                <th>Mã tham chiếu</th>
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            @if (Model.Count == 0)
+            {
+                <tr>
+                    <td colspan="8">
+                        Chưa có giao dịch nào.
+                    </td>
+                </tr>
+            }
+
+            @foreach (var row in Model)
+            {
+                <tr>
+
+                    <td>@(row["MaThanhToan"])</td>
+
+                    <td>@(row["MaDonThue"])</td>
+
+                    <td>@(row["TenNguoiNhan"])</td>
+
+                    <td>
+                        @TiengViet(row["LoaiGiaoDich"])
+                    </td>
+
+                    <td>
+                        @Tien(row["SoTien"])
+                    </td>
+
+                    <td>
+                        @TiengViet(row["PhuongThuc"])
+                    </td>
+
+                    <td>
+                        @TiengViet(row["TrangThai"])
+                    </td>
+
+                    <td>@(row["MaThamChieu"])</td>
+
+                </tr>
+            }
+
+        </tbody>
+
+    </table>
+
 </div>

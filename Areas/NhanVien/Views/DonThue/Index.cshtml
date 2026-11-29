@@ -1,74 +1,115 @@
-@{ ViewBag.Title = "Đơn thuê"; ViewBag.PageKey = "admin_orders"; Layout = "~/Areas/NhanVien/Views/Shared/_LayoutNhanVien.cshtml"; }
-@* Khung giao diện: dữ liệu mẫu tĩnh. Nhóm phụ trách thay bằng Model lấy từ SQL; chưa có xử lý ghi dữ liệu. *@
+
+@model List<Dictionary<string, object?>>
+
+@functions {
+    public string TiengViet(object? value)
+    {
+        var ma = Convert.ToString(value);
+
+        return ma switch
+        {
+            "CHO_XAC_NHAN" => "Chờ xác nhận",
+            "DA_XAC_NHAN" => "Đã xác nhận",
+            "DANG_THUE" => "Đang thuê",
+            "HOAN_TAT" => "Hoàn tất",
+            "DA_HUY" => "Đã hủy",
+            "GIU_CHO" => "Giữ chỗ",
+            "DA_GIAO" => "Đã giao",
+            "DA_TRA" => "Đã trả",
+            _ => ma ?? ""
+        };
+    }
+
+    public string Tien(object? value)
+    {
+        if (value == null || value == DBNull.Value)
+            return "0 đ";
+
+        return Convert.ToDecimal(value).ToString(
+            "N0",
+            System.Globalization.CultureInfo.GetCultureInfo("vi-VN")
+        ) + " đ";
+    }
+}
+
+@{
+    ViewBag.Title = "Quản lý đơn thuê";
+    ViewBag.PageKey = "admin_orders";
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/css/nhan-vien-my.css" />
+
+    <link rel="stylesheet" href="~/css/nhan-vien-filter.css" />
+}
 <div class="page-head">
-<div>
-<span class="eyebrow">DRAGNEEL / NHÂN VIÊN</span>
-<h1>Quản lý đơn thuê</h1>
-<p>Xác nhận lịch, giao/nhận đồ và theo dõi quá trình xử lý.</p>
+    <div>
+        <span class="eyebrow">DRAGNEEL / NHÂN VIÊN</span>
+        <h1>Quản lý đơn thuê</h1>
+    </div>
 </div>
-</div>
+
+@if (TempData["Error"] is string err)
+{
+    <p class="my-error" role="alert">@err</p>
+}
+
+@if (TempData["Success"] is string ok)
+{
+    <p class="my-success" role="status">@ok</p>
+}
+
 <div class="toolbar">
-<input type="search" data-table-search="#orders-table" placeholder="Tìm mã đơn hoặc khách hàng..." aria-label="Tìm đơn"/>
+    <input type="search"
+           data-table-search="#my-table"
+           placeholder="Tìm kiếm..." />
 </div>
+
 <div class="table-wrap">
-<table id="orders-table">
-<thead>
-<tr>
-<th>Mã đơn / khách</th>
-<th>Trang phục</th>
-<th>Lịch thuê</th>
-<th>Tiền thuê</th>
-<th>Trạng thái</th>
-<th>
-</th>
-</tr>
-</thead>
-<tbody>
-<tr >
-<td>
-<b>DH001</b>
-<small>Lâm Thị Thanh Nhi</small>
-</td>
-<td>Váy cưới Élodie</td>
-<td>25/10 → 28/10/2026</td>
-<td>2.800.000₫</td>
-<td>
-<span class="status blue">Đang thuê</span>
-</td>
-<td>
-<a class="btn small" href="@Url.Action("Details", "DonThue", new { area = "NhanVien", id = 1 })">Chi tiết</a>
-</td>
-</tr>
-<tr >
-<td>
-<b>DH002</b>
-<small>Lâm Thị Thanh Nhi</small>
-</td>
-<td>Vest nam Modern Fit</td>
-<td>30/10 → 02/11/2026</td>
-<td>1.600.000₫</td>
-<td>
-<span class="status amber">Chờ xác nhận</span>
-</td>
-<td>
-<a class="btn small" href="@Url.Action("Details", "DonThue", new { area = "NhanVien", id = 1 })">Chi tiết</a>
-</td>
-</tr>
-<tr >
-<td>
-<b>DH003</b>
-<small>Lâm Thị Thanh Nhi</small>
-</td>
-<td>Áo dài Minh Châu</td>
-<td>12/10 → 15/10/2026</td>
-<td>1.800.000₫</td>
-<td>
-<span class="status green">Hoàn tất</span>
-</td>
-<td>
-<a class="btn small" href="@Url.Action("Details", "DonThue", new { area = "NhanVien", id = 1 })">Chi tiết</a>
-</td>
-</tr>
-</tbody>
-</table>
+    <table id="my-table">
+        <thead>
+            <tr>
+                <th>Mã đơn</th>
+                <th>Khách hàng</th>
+                <th>Điện thoại</th>
+                <th>Tiền thuê</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr>
+                    <td colspan="6">Chưa có dữ liệu.</td>
+                </tr>
+            }
+
+            @foreach (var row in Model)
+            {
+                <tr>
+                    <td>@(row["MaDonThue"])</td>
+
+                    <td>@(row["TenNguoiNhan"])</td>
+
+                    <td>@(row["SoDienThoaiNhan"])</td>
+
+                    <td>@Tien(row["TienThue"])</td>
+
+                    <td>@TiengViet(row["TrangThai"])</td>
+
+                    <td>
+                        <a class="btn small"
+                           asp-action="Details"
+                           asp-route-id="@(row["MaDonThue"])">
+                            Chi tiết
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
 </div>
+<script src="~/js/nhan-vien-filter.js"
+        asp-append-version="true"></script>

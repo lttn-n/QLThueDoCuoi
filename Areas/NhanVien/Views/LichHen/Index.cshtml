@@ -1,70 +1,210 @@
-@{ ViewBag.Title = "Lịch hẹn thử đồ"; ViewBag.PageKey = "admin_appointments"; Layout = "~/Areas/NhanVien/Views/Shared/_LayoutNhanVien.cshtml"; }
-@* Khung giao diện: dữ liệu mẫu tĩnh. Nhóm phụ trách thay bằng Model lấy từ SQL; chưa có xử lý ghi dữ liệu. *@
+
+@model List<Dictionary<string, object?>>
+
+@{
+    ViewBag.Title = "Lịch hẹn thử đồ";
+    ViewBag.PageKey = "admin_appointments";
+}
+
+@functions {
+    public string TiengViet(object? value)
+    {
+        return Convert.ToString(value) switch
+        {
+            "CHO_XAC_NHAN" => "Chờ xác nhận",
+            "DA_XAC_NHAN" => "Đã xác nhận",
+            "DA_DEN" => "Đã đến",
+            "HOAN_TAT" => "Hoàn tất",
+            "DA_HUY" => "Đã hủy",
+            _ => Convert.ToString(value) ?? ""
+        };
+    }
+
+    public string TenThaoTac(string value)
+    {
+        return value switch
+        {
+            "DA_XAC_NHAN" => "Xác nhận lịch",
+            "DA_DEN" => "Khách đã đến",
+            "HOAN_TAT" => "Hoàn thành",
+            "DA_HUY" => "Hủy lịch",
+            _ => value
+        };
+    }
+
+    public string DinhDangGio(object? value)
+    {
+        return value is DateTime date
+            ? date.ToString("dd/MM/yyyy HH:mm")
+            : Convert.ToString(value) ?? "";
+    }
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/css/nhan-vien-my.css" />
+
+    <link rel="stylesheet" href="~/css/nhan-vien-filter.css" />
+}
+
 <div class="page-head">
-<div>
-<span class="eyebrow">DRAGNEEL / NHÂN VIÊN</span>
-<h1>Quản lý lịch hẹn thử đồ</h1>
-<p>Xác nhận mẫu, thời gian và khả năng tiếp khách của showroom.</p>
+    <div>
+        <span class="eyebrow">DRAGNEEL / NHÂN VIÊN</span>
+        <h1>Lịch hẹn thử đồ</h1>
+    </div>
 </div>
+
+@if (TempData["Error"] is string err)
+{
+    <p class="my-error" role="alert">@err</p>
+}
+
+@if (TempData["Success"] is string ok)
+{
+    <p class="my-success" role="status">@ok</p>
+}
+
+<div class="toolbar">
+    <input type="search"
+           data-table-search="#my-table"
+           placeholder="Tìm kiếm lịch hẹn..." />
 </div>
+
 <div class="table-wrap">
-<table >
-<thead>
-<tr>
-<th>Mã lịch / khách</th>
-<th>Mẫu / size</th>
-<th>Ngày giờ</th>
-<th>Trạng thái</th>
-<th>Thao tác</th>
-</tr>
-</thead>
-<tbody>
-<tr >
-<td>LH001<small>Lâm Thị Thanh Nhi</small>
-</td>
-<td>Váy cưới Élodie<small>M · Trắng</small>
-</td>
-<td>22/10/2026 · 10:00</td>
-<td>
-<span class="status green">Đã xác nhận</span>
-</td>
-<td>
-<button type="button" class="btn small" disabled aria-disabled="true">Xác nhận</button> <button type="button" class="btn small" disabled aria-disabled="true">Hoàn thành</button> <button type="button" class="btn small" disabled aria-disabled="true">Hủy</button>
-</td>
-</tr>
-<tr >
-<td>LH002<small>Lâm Thị Thanh Nhi</small>
-</td>
-<td>Áo dài Minh Châu<small>S · Trắng</small>
-</td>
-<td>24/10/2026 · 14:30</td>
-<td>
-<span class="status amber">Chờ xác nhận</span>
-</td>
-<td>
-<button type="button" class="btn small" disabled aria-disabled="true">Xác nhận</button> <button type="button" class="btn small" disabled aria-disabled="true">Hoàn thành</button> <button type="button" class="btn small" disabled aria-disabled="true">Hủy</button>
-</td>
-</tr>
-<tr >
-<td>LH003<small>Lâm Thị Thanh Nhi</small>
-</td>
-<td>Vest nam Modern Fit<small>L · Đen</small>
-</td>
-<td>18/10/2026 · 09:00</td>
-<td>
-<span class="status neutral">Đã hoàn thành</span>
-</td>
-<td>
-<button type="button" class="btn small" disabled aria-disabled="true">Xác nhận</button> <button type="button" class="btn small" disabled aria-disabled="true">Hoàn thành</button> <button type="button" class="btn small" disabled aria-disabled="true">Hủy</button>
-</td>
-</tr>
-</tbody>
-</table>
+
+    <table id="my-table">
+
+        <thead>
+            <tr>
+                <th>Mã lịch hẹn</th>
+                <th>Khách hàng</th>
+                <th>Điện thoại</th>
+                <th>Sản phẩm</th>
+                <th>Chi nhánh</th>
+                <th>Giờ hẹn</th>
+                <th>Trạng thái</th>
+                <th>Ghi chú</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            @if (Model.Count == 0)
+            {
+                <tr>
+                    <td colspan="9">
+                        Chưa có lịch hẹn nào.
+                    </td>
+                </tr>
+            }
+
+            @foreach (var row in Model)
+            {
+                var state = Convert.ToString(row["TrangThai"]);
+
+                var next = state switch
+                {
+                    "CHO_XAC_NHAN" => "DA_XAC_NHAN",
+                    "DA_XAC_NHAN" => "DA_DEN",
+                    "DA_DEN" => "HOAN_TAT",
+                    _ => ""
+                };
+
+                <tr>
+
+                    <td>@(row["MaLichHen"])</td>
+
+                    <td>@(row["HoTenLienHe"])</td>
+
+                    <td>@(row["SoDienThoaiLienHe"])</td>
+
+                    <td>@(row["TenSanPham"])</td>
+
+                    <td>@(row["TenChiNhanh"])</td>
+
+                    <td>
+                        @DinhDangGio(row["GioHen"])
+                    </td>
+
+                    <td>
+                        @TiengViet(row["TrangThai"])
+                    </td>
+
+                    <td>@(row["GhiChu"])</td>
+
+                    <td>
+
+                        @if (next != "")
+                        {
+                            <form asp-action="Update"
+                                  method="post"
+                                  class="my-form">
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@(row["MaLichHen"])" />
+
+                                <button type="submit"
+                                        class="btn small"
+                                        name="tt"
+                                        value="@next"
+                                        data-confirm="Bạn có chắc chắn muốn cập nhật trạng thái lịch hẹn không?">
+
+                                    @TenThaoTac(next)
+
+                                </button>
+
+                            </form>
+                        }
+
+                        @if (state == "CHO_XAC_NHAN" ||
+                             state == "DA_XAC_NHAN")
+                        {
+                            <form asp-action="Update"
+                                  method="post"
+                                  class="my-form">
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@(row["MaLichHen"])" />
+
+                                <input name="lyDo"
+                                       placeholder="Nhập lý do hủy"
+                                       maxlength="1000"
+                                       required />
+
+                                <button type="submit"
+                                        class="btn small"
+                                        name="tt"
+                                        value="DA_HUY"
+                                        data-confirm="Bạn có chắc chắn muốn hủy lịch hẹn này không?">
+
+                                    Hủy lịch
+
+                                </button>
+
+                            </form>
+                        }
+
+                        @if (state == "HOAN_TAT")
+                        {
+                            <span>Đã hoàn thành</span>
+                        }
+
+                        @if (state == "DA_HUY")
+                        {
+                            <span>Đã hủy lịch</span>
+                        }
+
+                    </td>
+
+                </tr>
+            }
+
+        </tbody>
+
+    </table>
+
 </div>
-<div class="note">
-<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<circle cx="12" cy="12" r="9"/>
-<path d="M12 6v6l4 2"/>
-</svg>
-<span>Khách hủy lịch đã xác nhận trước ít nhất 24 giờ. Nhân viên kiểm tra quyền và ghi rõ lý do nếu xử lý hủy sát giờ.</span>
-</div>
+<script src="~/js/nhan-vien-filter.js"
+        asp-append-version="true"></script>

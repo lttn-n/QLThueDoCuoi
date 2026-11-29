@@ -1,73 +1,151 @@
-@{ ViewBag.Title = "Kho trang phục"; ViewBag.PageKey = "admin_inventory"; Layout = "~/Areas/NhanVien/Views/Shared/_LayoutNhanVien.cshtml"; }
-@* Khung giao diện: dữ liệu mẫu tĩnh. Nhóm phụ trách thay bằng Model lấy từ SQL; chưa có xử lý ghi dữ liệu. *@
+
+@model List<Dictionary<string, object?>>
+
+@{
+    ViewBag.Title = "Kho trang phục";
+    ViewBag.PageKey = "admin_inventory";
+}
+
+@functions {
+    public string TenTrangThai(string? trangThai)
+    {
+        return trangThai switch
+        {
+            "SAN_SANG" => "Sẵn sàng",
+            "DANG_THUE" => "Đang thuê",
+            "DANG_GIAT" => "Đang giặt",
+            "DANG_SUA" => "Đang sửa",
+            "HU_HONG" => "Hư hỏng",
+            "MAT" => "Mất",
+            "NGUNG_THUE" => "Ngừng cho thuê",
+            _ => trangThai ?? "Không xác định"
+        };
+    }
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/css/nhan-vien-my.css" />
+
+    <link rel="stylesheet" href="~/css/nhan-vien-filter.css" />
+}
 <div class="page-head">
-<div>
-<span class="eyebrow">DRAGNEEL / NHÂN VIÊN</span>
-<h1>Kho trang phục</h1>
-<p>Quản lý từng chiếc thực tế theo size/màu và tình trạng vật lý.</p>
+    <div>
+        <span class="eyebrow">DRAGNEEL / NHÂN VIÊN</span>
+        <h1>Kho trang phục</h1>
+    </div>
 </div>
-</div>
+
+@if (TempData["Error"] is string err)
+{
+    <p class="my-error" role="alert">@err</p>
+}
+
+@if (TempData["Success"] is string ok)
+{
+    <p class="my-success" role="status">@ok</p>
+}
+
 <div class="toolbar">
-<input type="search" data-table-search="#inventory-table" placeholder="Tìm mã bộ hoặc tên mẫu..." aria-label="Tìm bộ đồ"/>
-<button type="button" class="btn primary" disabled aria-disabled="true">+ Thêm bộ đồ</button>
+    <input type="search"
+           data-table-search="#my-table"
+           placeholder="Tìm kiếm trang phục..." />
 </div>
+
 <div class="table-wrap">
-<table id="inventory-table">
-<thead>
-<tr>
-<th>Mã bộ</th>
-<th>Sản phẩm</th>
-<th>Size / màu</th>
-<th>Chi nhánh</th>
-<th>Tình trạng</th>
-<th>
-</th>
-</tr>
-</thead>
-<tbody>
-<tr >
-<td>DRAGNEEL-2-1</td>
-<td>Váy cưới Élodie</td>
-<td>M · Trắng</td>
-<td>Chi nhánh 1</td>
-<td>
-<span class="status green">Tốt</span>
-</td>
-<td>
-<button type="button" class="btn small" disabled aria-disabled="true">Cập nhật</button>
-</td>
-</tr>
-<tr >
-<td>DRAGNEEL-2-2</td>
-<td>Váy cưới Élodie</td>
-<td>M · Trắng</td>
-<td>Chi nhánh 1</td>
-<td>
-<span class="status amber">Đang giặt</span>
-</td>
-<td>
-<button type="button" class="btn small" disabled aria-disabled="true">Cập nhật</button>
-</td>
-</tr>
-<tr >
-<td>DRAGNEEL-6-1</td>
-<td>Vest nam Modern Fit</td>
-<td>M · Đen</td>
-<td>Chi nhánh 2</td>
-<td>
-<span class="status green">Tốt</span>
-</td>
-<td>
-<button type="button" class="btn small" disabled aria-disabled="true">Cập nhật</button>
-</td>
-</tr>
-</tbody>
-</table>
+    <table id="my-table">
+        <thead>
+            <tr>
+                <th>Mã quản lý</th>
+                <th>Sản phẩm</th>
+                <th>Chi nhánh</th>
+                <th>Tình trạng</th>
+                <th>Ghi chú</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            @if (Model.Count == 0)
+            {
+                <tr>
+                    <td colspan="6">
+                        Chưa có dữ liệu.
+                    </td>
+                </tr>
+            }
+
+            @foreach (var row in Model)
+            {
+                var tinhTrang = Convert.ToString(row["TinhTrang"]);
+
+                <tr>
+                    <td>@(row["MaQuanLy"])</td>
+
+                    <td>@(row["TenSanPham"])</td>
+
+                    <td>@(row["TenChiNhanh"])</td>
+
+                    <td>
+                        @TenTrangThai(tinhTrang)
+                    </td>
+
+                    <td>@(row["GhiChu"])</td>
+
+                    <td>
+                        @if (tinhTrang != "DANG_THUE")
+                        {
+                            <form asp-action="Update"
+                                  method="post"
+                                  class="my-form">
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@(row["MaBoTrangPhuc"])" />
+
+                                <select name="tt" required>
+
+                                    @foreach (var s in new[]
+                                    {
+                                        "SAN_SANG",
+                                        "DANG_GIAT",
+                                        "DANG_SUA",
+                                        "HU_HONG",
+                                        "MAT",
+                                        "NGUNG_THUE"
+                                    })
+                                    {
+                                        <option value="@s"
+                                                selected="@(s == tinhTrang)">
+                                            @TenTrangThai(s)
+                                        </option>
+                                    }
+
+                                </select>
+
+                                <input name="gc"
+                                       maxlength="1000"
+                                       value="@(row["GhiChu"])"
+                                       placeholder="Nhập ghi chú" />
+
+                                <button type="submit"
+                                        class="btn small"
+                                        data-confirm="Bạn có chắc chắn muốn cập nhật tình trạng trang phục không?">
+                                    Lưu
+                                </button>
+
+                            </form>
+                        }
+                        else
+                        {
+                            <span>Đang được thuê</span>
+                        }
+                    </td>
+                </tr>
+            }
+
+        </tbody>
+    </table>
 </div>
-<div class="note">
-<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<circle cx="12" cy="12" r="9"/>
-<path d="M12 6v6l4 2"/>
-</svg>
-<span>Tình trạng bộ đồ khác với lịch còn trống. Cần kiểm tra cả khoảng ngày thuê và thời gian vệ sinh.</span>
-</div>
+<script src="~/js/nhan-vien-filter.js"
+        asp-append-version="true"></script>

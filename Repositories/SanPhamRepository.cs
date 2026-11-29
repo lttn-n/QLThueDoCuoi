@@ -13,7 +13,7 @@ public sealed class SanPhamRepository(KetNoiDatabase ketNoi)
     WHERE s.TrangThai = 1 AND s.NoiBat = 1)
 SELECT TOP (@soLuong) x.MaSanPham, x.TenSanPham, x.TenLoaiSanPham, x.GiaThueGoi, x.SoNgayThueTrongGoi,
        x.GiaKhuyenMai, x.NgayBatDauGiamGia, x.NgayKetThucGiamGia, x.DuongDanAnh, x.NhanHienThi,
-       (SELECT TOP 1 h.DuongDan FROM dbo.HinhAnhSanPham h WHERE h.MaSanPham = x.MaSanPham ORDER BY h.ThuTu) AS Anh2,
+       (SELECT TOP 1 h.DuongDan FROM dbo.HinhAnhSanPham h WHERE h.MaSanPham = x.MaSanPham AND h.DuongDan <> ISNULL(x.DuongDanAnh, N'') ORDER BY h.ThuTu) AS Anh2,
        STUFF((SELECT ' ' + s2.KichThuoc FROM dbo.SanPham s2
               WHERE s2.TenSanPham = x.TenSanPham AND s2.TrangThai = 1 ORDER BY s2.MaSanPham FOR XML PATH('')), 1, 1, '') AS KichThuoc
 FROM x WHERE x.rn = 1 ORDER BY x.MaSanPham;";
@@ -62,7 +62,7 @@ FROM x WHERE x.rn = 1 ORDER BY x.MaSanPham;";
     WHERE s.TrangThai = 1 AND l.HienThi = 1)
 SELECT x.MaSanPham, x.TenSanPham, x.TenLoaiSanPham, x.GiaThueGoi, x.SoNgayThueTrongGoi,
        x.GiaKhuyenMai, x.NgayBatDauGiamGia, x.NgayKetThucGiamGia, x.DuongDanAnh, x.NhanHienThi,
-       (SELECT TOP 1 h.DuongDan FROM dbo.HinhAnhSanPham h WHERE h.MaSanPham = x.MaSanPham ORDER BY h.ThuTu) AS Anh2,
+       (SELECT TOP 1 h.DuongDan FROM dbo.HinhAnhSanPham h WHERE h.MaSanPham = x.MaSanPham AND h.DuongDan <> ISNULL(x.DuongDanAnh, N'') ORDER BY h.ThuTu) AS Anh2,
        STUFF((SELECT ' ' + s2.KichThuoc FROM dbo.SanPham s2
               WHERE s2.TenSanPham = x.TenSanPham AND s2.MaLoaiSanPham = x.MaLoaiSanPham AND s2.TrangThai = 1
               ORDER BY s2.MaSanPham FOR XML PATH('')), 1, 1, '') AS KichThuoc
@@ -123,7 +123,7 @@ FROM x WHERE x.rn = 1 ORDER BY x.MaLoaiSanPham, x.MaSanPham;";
             var p1 = lenh.CreateParameter(); p1.ParameterName = "@loai"; p1.Value = maLoai; lenh.Parameters.Add(p1);
             var p2 = lenh.CreateParameter(); p2.ParameterName = "@ten"; p2.Value = ten; lenh.Parameters.Add(p2);
             await using var d = await lenh.ExecuteReaderAsync();
-            while (await d.ReadAsync()) phu.Add(d.GetString(0));
+            while (await d.ReadAsync()) { var duong = d.GetString(0); if (!string.Equals(duong, anh, StringComparison.OrdinalIgnoreCase)) phu.Add(duong); } // bỏ ảnh trùng ảnh chính
         }
         var phanTram = dangGiam ? (int)Math.Round((1 - giaKm!.Value / gia) * 100) : 0;
         return new ChiTietSanPhamViewModel

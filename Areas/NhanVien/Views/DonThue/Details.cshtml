@@ -1,90 +1,238 @@
-@{ ViewBag.Title = "Chi tiết đơn thuê"; ViewBag.PageKey = "admin_order_detail"; Layout = "~/Areas/NhanVien/Views/Shared/_LayoutNhanVien.cshtml"; }
-@* Khung giao diện: dữ liệu mẫu tĩnh. Nhóm phụ trách thay bằng Model lấy từ SQL; chưa có xử lý ghi dữ liệu. *@
+
+@model List<Dictionary<string, object?>>
+
+@functions {
+    public string TiengViet(object? value)
+    {
+        var ma = Convert.ToString(value);
+
+        return ma switch
+        {
+            "CHO_XAC_NHAN" => "Chờ xác nhận",
+            "DA_XAC_NHAN" => "Đã xác nhận",
+            "DANG_THUE" => "Đang thuê",
+            "HOAN_TAT" => "Hoàn tất",
+            "DA_HUY" => "Đã hủy",
+            "GIU_CHO" => "Giữ chỗ",
+            "DA_GIAO" => "Đã giao",
+            "DA_TRA" => "Đã trả",
+            "THU_COC" => "Thu tiền cọc",
+            "HOAN_COC" => "Hoàn tiền cọc",
+            "THU_THUE" => "Thu tiền thuê",
+            "HOAN_THUE" => "Hoàn tiền thuê",
+            "THU_PHUPHI" => "Thu phụ phí",
+            "HOAN_PHUPHI" => "Hoàn phụ phí",
+            "TIENMAT" => "Tiền mặt",
+            "CHUYENKHOAN" => "Chuyển khoản",
+            "CHO_XU_LY" => "Chờ xử lý",
+            "THANH_CONG" => "Thành công",
+            "THAT_BAI" => "Thất bại",
+            "DA_DEN" => "Đã đến",
+            _ => ma ?? ""
+        };
+    }
+
+    public string Tien(object? value)
+    {
+        if (value == null || value == DBNull.Value)
+            return "0 đ";
+
+        return Convert.ToDecimal(value).ToString(
+            "N0",
+            System.Globalization.CultureInfo.GetCultureInfo("vi-VN")
+        ) + " đ";
+    }
+
+    public string Ngay(object? value)
+    {
+        return value is DateTime d
+            ? d.ToString("dd/MM/yyyy")
+            : Convert.ToString(value) ?? "";
+    }
+}
+
+@{
+    ViewBag.Title = "Chi tiết đơn thuê";
+    ViewBag.PageKey = "admin_orders";
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/css/nhan-vien-my.css" />
+}
+
 <div class="page-head">
-<div>
-<span class="eyebrow">DRAGNEEL / NHÂN VIÊN</span>
-<h1>Đơn thuê DH001</h1>
-<p>Thông tin khách, bộ đồ được giữ và quyết toán.</p>
+    <div>
+        <span class="eyebrow">DRAGNEEL / NHÂN VIÊN</span>
+        <h1>Chi tiết đơn thuê</h1>
+    </div>
 </div>
-<span class="status blue">Đang thuê</span>
+
+@if (TempData["Error"] is string err)
+{
+    <p class="my-error" role="alert">@err</p>
+}
+
+@if (TempData["Success"] is string ok)
+{
+    <p class="my-success" role="status">@ok</p>
+}
+
+@{
+    var order = (Dictionary<string, object?>)ViewBag.Order;
+    var tt = Convert.ToString(order["TrangThai"]);
+}
+
+<p>
+    Đơn #@(order["MaDonThue"])
+    · @(order["TenNguoiNhan"])
+    · @(order["SoDienThoaiNhan"])
+    · @TiengViet(tt)
+</p>
+
+<a asp-action="Index" class="btn small">
+    Quay lại
+</a>
+
+<div class="toolbar">
+    <input type="search"
+           data-table-search="#my-table"
+           placeholder="Tìm kiếm..." />
 </div>
-<div class="split">
-<div>
-<div class="card">
-<h2>Trang phục và lịch thuê</h2>
-<div class="list-row">
-<img src="@Url.Content("~/images/dragneel/elodie.svg")" alt="Váy cưới Élodie"/>
-<div>
-<h3>Váy cưới Élodie</h3>
-<small>Size M · Trắng · DRAGNEEL-2-1</small>
-<b>25/10/2026 → 28/10/2026</b>
+
+<div class="table-wrap">
+    <table id="my-table">
+
+        <thead>
+            <tr>
+                <th>Mã dòng</th>
+                <th>Trang phục</th>
+                <th>Kích cỡ</th>
+                <th>Số lượng</th>
+                <th>Mã bộ</th>
+                <th>Ngày nhận</th>
+                <th>Ngày trả</th>
+                <th>Tiền thuê</th>
+                <th>Tiền cọc</th>
+                <th>Trạng thái</th>
+                <th>Phí trả trễ</th>
+                <th>Phí hư hỏng</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            @if (Model.Count == 0)
+            {
+                <tr>
+                    <td colspan="12">
+                        Chưa có dữ liệu.
+                    </td>
+                </tr>
+            }
+
+            @foreach (var row in Model)
+            {
+                <tr>
+                    <td>@(row["MaChiTietDonThue"])</td>
+
+                    <td>@(row["TenSanPhamKhiThue"])</td>
+
+                    <td>@(row["KichThuocKhiThue"])</td>
+
+                    <td>@(row["SoLuong"])</td>
+
+                    <td>@(row["MaBo"])</td>
+
+                    <td>@Ngay(row["NgayNhan"])</td>
+
+                    <td>@Ngay(row["NgayTraDuKien"])</td>
+
+                    <td>@Tien(row["TienThue"])</td>
+
+                    <td>@Tien(row["TienCoc"])</td>
+
+                    <td>@TiengViet(row["TrangThai"])</td>
+
+                    <td>@Tien(row["PhiTraTre"])</td>
+
+                    <td>@Tien(row["PhiHuHong"])</td>
+                </tr>
+            }
+
+        </tbody>
+
+    </table>
 </div>
-</div>
-<div class="summary-list">
-<div>
-<span>Khách hàng</span>
-<b>Lâm Thị Thanh Nhi</b>
-</div>
-<div>
-<span>Cách nhận</span>
-<b>Showroom DRAGNEEL</b>
-</div>
-</div>
-<div class="button-row">
-<button type="button" class="btn small" disabled aria-disabled="true">Xác nhận đơn</button>
-<button type="button" class="btn small" disabled aria-disabled="true">Giao đồ</button>
-<button type="button" class="btn small" disabled aria-disabled="true">Nhận trả</button>
-<button type="button" class="btn small" disabled aria-disabled="true">Hoàn tất</button>
-</div>
-</div>
-<div class="card">
-<h2>Phụ phí khi trả</h2>
-<form data-ui-only>
-<div class="form-grid">
-<label class="field">
-<span>Phí trễ (đ)</span>
-<input type="number" name="PhiTre" value="0" min="0"/>
-</label>
-<label class="field">
-<span>Phí hư hỏng (đ)</span>
-<input type="number" name="PhiHuHong" value="0" min="0"/>
-</label>
-<label class="field full">
-<span>Tình trạng khi trả</span>
-<textarea name="TinhTrangKhiTra">
-</textarea>
-</label>
-</div>
-<div class="form-actions">
-<button type="button" class="btn primary" disabled aria-disabled="true">Lưu kết quả kiểm tra</button>
-</div>
+
+<form class="my-form"
+      asp-action="Change"
+      method="post">
+
+    <input type="hidden"
+           name="id"
+           value="@(order["MaDonThue"])" />
+
+    @if (tt == "CHO_XAC_NHAN")
+    {
+        <button type="submit"
+                class="btn"
+                name="thaoTac"
+                value="duyet"
+                data-confirm="Bạn có chắc chắn muốn duyệt đơn thuê này không?">
+            Duyệt đơn
+        </button>
+    }
+
+    @if (tt == "DA_XAC_NHAN")
+    {
+        <button type="submit"
+                class="btn"
+                name="thaoTac"
+                value="giao"
+                data-confirm="Xác nhận đã giao toàn bộ trang phục cho khách hàng?">
+            Giao đồ
+        </button>
+    }
+
+    @if (tt == "DANG_THUE")
+    {
+        <label>
+            Phí hư hỏng toàn đơn
+
+            <input type="number"
+                   name="phiHuHong"
+                   min="0"
+                   step="0.01"
+                   value="0"
+                   required />
+        </label>
+
+        <label>
+            Tình trạng khi trả
+
+            <input name="ghiChu"
+                   maxlength="1000"
+                   placeholder="Nhập tình trạng trang phục..." />
+        </label>
+
+        <button type="submit"
+                class="btn"
+                name="thaoTac"
+                value="tra"
+                data-confirm="Xác nhận đã nhận lại toàn bộ trang phục?">
+            Nhận trả và hoàn tất
+        </button>
+    }
+
+    @if (tt == "CHO_XAC_NHAN" || tt == "DA_XAC_NHAN")
+    {
+        <button type="submit"
+                class="btn"
+                name="thaoTac"
+                value="huy"
+                data-confirm="Bạn có chắc chắn muốn hủy đơn thuê này không?">
+            Hủy đơn
+        </button>
+    }
+
 </form>
-</div>
-</div>
-<div class="card">
-<h2>Tóm tắt đơn thuê</h2>
-<div class="summary-list">
-<div>
-<span>Tiền thuê</span>
-<b>2.800.000₫</b>
-</div>
-<div>
-<span>Phí giao nhận</span>
-<b>Nhận tại showroom</b>
-</div>
-<div>
-<span>Tiền cọc</span>
-<b>2.000.000₫</b>
-</div>
-<div>
-<span>Giảm giá</span>
-<b>0₫</b>
-</div>
-<div class="total">
-<span>Tổng ban đầu</span>
-<span>4.800.000₫</span>
-</div>
-</div>
-<small>Tiền cọc được theo dõi và hoàn riêng theo tình trạng đồ.</small>
-</div>
-</div>

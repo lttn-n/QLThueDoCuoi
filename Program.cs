@@ -48,7 +48,21 @@ builder.Services.AddSingleton<IPasswordHasher<TaiKhoan>, PasswordHasher<TaiKhoan
 builder.Services.AddScoped<ITaiKhoanService, TaiKhoanService>();
 builder.Services.AddScoped<IGioThueService, GioThueService>();
 builder.Services.AddScoped<ITrangChuService, TrangChuService>();
+builder.Services.AddScoped<NhanVienDb>();
+builder.Services.AddScoped<DonThueRepository>();
+builder.Services.AddScoped<NhanVienRepository>();
+builder.Services.AddScoped<ThanhToanRepository>();
 
+builder.Services.AddScoped<KhoTrangPhucService>(sp =>
+    new KhoTrangPhucService(() =>
+        sp.GetRequiredService<KetNoiDatabase>()
+        .TaoKetNoi(
+            Microsoft.Data.SqlClient.SqlClientFactory.Instance
+        )));
+
+builder.Services.AddScoped<DonThueService>();
+builder.Services.AddScoped<NhanVienService>();
+builder.Services.AddScoped<ThanhToanNhanVienService>();
 var app = builder.Build();
 if (!app.Environment.IsDevelopment())
 {
