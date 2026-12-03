@@ -1,0 +1,87 @@
+@model Dictionary<string,object?>
+@inject Microsoft.Extensions.Configuration.IConfiguration CauHinh
+@using System.Globalization
+@{
+    var items = (List<Dictionary<string,object?>>)ViewBag.Items;
+    var payments = (List<Dictionary<string,object?>>)ViewBag.Payments;
+    var maDon = Convert.ToInt32(Model["MaDonThue"]);
+    var coc = items.Sum(d => Convert.ToDecimal(d["TienCoc"]));
+    var cocOk = payments.Where(p => Equals(p["LoaiGiaoDich"],"THU_COC") && Equals(p["TrangThai"],"THANH_CONG")).ToList();
+    var da = cocOk.Sum(p => Convert.ToDecimal(p["SoTien"]));
+    var daCoc = coc > 0 && da >= coc;
+    var amount = daCoc ? da : Math.Max(0m,coc - da);
+    string Vnd(decimal n) => n.ToString("N0",CultureInfo.GetCultureInfo("vi-VN"));
+    var qrCau = CauHinh["Sepay:QrImage"];
+    var qr = Url.Content(string.IsNullOrWhiteSpace(qrCau) ? "~/images/thanh-toan/sepay-mb.png" : qrCau);
+    var reference = "DSCOC" + maDon;
+    var account = CauHinh["Sepay:AccountNumber"];
+    var ttl = int.TryParse(CauHinh["Sepay:HetHanGiay"],out var t) && t > 0 ? t : 900;
+    var ordered = Convert.ToDateTime(Model["NgayDat"]).AddHours(7).ToString("dd/MM/yyyy HH:mm:ss");
+    var first = cocOk.FirstOrDefault();
+    var paidRef = first is null ? "" : Convert.ToString(first["MaThamChieu"]);
+    var paidAtRaw = first is null ? null : (first.GetValueOrDefault("ThoiDiemHoanTat") is DateTime h ? h : first["NgayTao"]);
+    var paidAt = paidAtRaw is DateTime pd ? pd.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss") : "";
+    var nguoi = Convert.ToString(Model.GetValueOrDefault("TenNguoiNhan"));
+    var chiTiet = Url.Action("Details","DonThue",new { id = maDon },null,null,"thanh-toan");
+    var danhSach = Url.Action("Index","DonThue");
+}
+<link rel="stylesheet" href="~/css/sepay-bien-lai.css" asp-append-version="true" />
+<form id="sp-redo" method="post" asp-controller="DonThue" asp-action="DatLai" hidden><input type="hidden" name="id" value="@maDon" /></form>
+<div id="sp-root" class="sp-overlay" data-ma="@maDon" data-paid="@(daCoc ? "1" : "0")" data-ttl="@ttl"
+     data-ref="@paidRef" data-paid-at="@paidAt" data-ordered="@ordered" data-reference="@reference"
+     data-poll="@Url.Action("TrangThaiCoc","DonThue",new { id = maDon })" data-detail="@chiTiet" role="dialog" aria-modal="true" aria-label="Thanh toán đặt cọc đơn #@maDon">
+
+    @* ===== Form 1: quét mã QR (MB) ===== *@
+    <section class="sp-card sp-qr" data-view="qr">
+        <h2>Quét bằng ứng dụng ngân hàng để thanh toán</h2>
+        <div class="sp-timer" aria-live="off">
+            <span>Giao dịch hết hạn sau</span><b data-f="mm">00</b><b data-f="ss">00</b>
+        </div>
+        <div class="sp-frame">
+            <i></i><i></i><i></i><i></i>
+            <div class="sp-brand">MB <span>Bank</span></div>
+            <img src="@qr" alt="Mã QR MB Bank qua SePay" />
+            <div class="sp-scan">Scan to Pay</div>
+        </div>
+        <p class="sp-hint">Mã QR chưa kèm số tiền: hãy nhập <b>đúng số tiền</b> và <b>nội dung chuyển khoản</b> bên dưới.</p>
+        <dl class="sp-info">
+            <div><dt>Mã tra cứu:</dt><dd class="sp-lookup">@reference</dd></div>
+            <div><dt>Ngân hàng:</dt><dd>MB BANK</dd></div>
+            @if (!string.IsNullOrWhiteSpace(account)) { <div><dt>Số tài khoản:</dt><dd>@account <button type="button" class="sp-copy" data-copy="@account">Sao chép</button></dd></div> }
+            <div><dt>Nội dung:</dt><dd>@reference <button type="button" class="sp-copy" data-copy="@reference">Sao chép</button></dd></div>
+            <div><dt>Tổng tiền thanh toán:</dt><dd class="sp-strong">@Vnd(amount) VND <button type="button" class="sp-copy" data-copy="@amount.ToString("0.##",CultureInfo.InvariantCulture)">Sao chép</button></dd></div>
+            <div><dt>Mã GD:</dt><dd>@reference</dd></div>
+        </dl>
+        <div class="sp-btns">
+            <a class="sp-btn sp-btn-dark" href="@qr" download="QR-MB-@(reference).png">Tải QR-Code</a>
+            <button type="button" class="sp-btn sp-btn-light" data-act="close">Đóng</button>
+        </div>
+    </section>
+
+    @* ===== Form 2: biên lai (đang xử lý / thất bại / thành công), luôn nền trắng ===== *@
+    <section class="sp-card sp-receipt" data-view="receipt" data-tone="processing" hidden>
+        <div class="sp-badge" aria-hidden="true">
+            <svg data-ic="processing" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg>
+            <svg data-ic="success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            <svg data-ic="failed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
+        </div>
+        <h2 class="sp-title" data-f="title">GIAO DỊCH ĐANG XỬ LÝ!</h2>
+        <div class="sp-amount">@Vnd(amount)<small>Số tiền thanh toán</small></div>
+        <dl class="sp-rows">
+            <div><dt>Mã giao dịch:</dt><dd data-f="ref">@reference</dd></div>
+            <div class="sp-status"><dt>Trạng thái:</dt><dd data-f="status"></dd></div>
+            <div><dt>Ngày thực hiện:</dt><dd data-f="started"></dd></div>
+            <div><dt>Ngày thanh toán:</dt><dd data-f="paidat"></dd></div>
+            <div><dt>Ngân hàng:</dt><dd>MB BANK</dd></div>
+            <div><dt>Mã đơn thuê:</dt><dd>#@maDon</dd></div>
+            @if (!string.IsNullOrWhiteSpace(nguoi)) { <div><dt>Người nhận:</dt><dd>@nguoi</dd></div> }
+            <div><dt>Hạng mục:</dt><dd>Đặt cọc giữ đơn thuê</dd></div>
+        </dl>
+        <div class="sp-actions">
+            <button type="button" class="sp-btn sp-btn-blue" data-act="retry" data-tone-only="processing failed">Thực hiện giao dịch khác</button>
+            <a class="sp-btn sp-btn-blue" href="@danhSach" data-tone-only="success">Xem hóa đơn đơn hàng vừa đặt</a>
+            <a class="sp-link" href="@danhSach" data-tone-only="processing failed">Về danh sách đơn thuê</a>
+        </div>
+    </section>
+</div>
+<script src="~/js/sepay-bien-lai.js" asp-append-version="true" defer></script>

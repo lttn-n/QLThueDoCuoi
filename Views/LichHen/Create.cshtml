@@ -2,7 +2,7 @@
 @using System.Collections.Generic
 
 @{
-    ViewData["Title"] = "Đặt lịch thử đồ";
+    ViewData["Title"] = "Đặt lịch thử đồ"; ViewBag.PageKey = "appointments";
 
     var cn = ViewBag.ChiNhanh as List<Dictionary<string, object?>>
              ?? new List<Dictionary<string, object?>>();
@@ -37,7 +37,9 @@
       href="~/css/diem-trang.css"
       asp-append-version="true" />
 
-<main class="diem-page">
+<div class="container"><div class="account-layout">
+    @await Html.PartialAsync("_MenuTaiKhoan")
+    <section class="account-content diem-page" style="padding:0;min-height:0;background:none">
     <div class="diem-wrap">
 
         <p class="diem-eyebrow">
@@ -190,4 +192,4 @@
         </form>
 
     </div>
-</main>
+</section></div></div>

@@ -88,7 +88,7 @@ FROM x WHERE x.rn = 1 ORDER BY x.MaLoaiSanPham, x.MaSanPham;";
         await using var kn = ketNoi.TaoKetNoi(SqlClientFactory.Instance);
         await kn.OpenAsync();
         int maLoai; string ten, tenLoai, mau;
-        string? moTa, chatLieu, anh, nhanHt; decimal gia, goiGia = 0, themNgay, coc; int soNgay;
+        string? moTa, chatLieu, anh, nhanHt; decimal gia, themNgay, coc; int soNgay;
         decimal? giaKm = null; DateTime? bd = null, kt = null;
         await using (var lenh = kn.CreateCommand())
         {

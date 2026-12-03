@@ -60,38 +60,10 @@ ELSE SELECT 0;";
 
     public async Task<List<DongGioViewModel>> LayGioAsync(int maTaiKhoan)
     {
-        var ds = new List<DongGioViewModel>();
         await using var kn = ketNoi.TaoKetNoi(SqlClientFactory.Instance);
         await kn.OpenAsync();
-        await using (var lenh = kn.CreateCommand())
-        {
-            lenh.CommandText = @"SELECT c.MaChiTietGioThue, s.MaSanPham, s.TenSanPham, s.KichThuoc, s.MauSac, s.DuongDanAnh,
-       c.SoLuong, c.NgayNhan, c.NgayTraDuKien,
-       CASE WHEN s.GiaKhuyenMai IS NOT NULL AND SYSUTCDATETIME() BETWEEN s.NgayBatDauGiamGia AND s.NgayKetThucGiamGia
-            THEN s.GiaKhuyenMai ELSE s.GiaThueGoi END,
-       s.SoNgayThueTrongGoi, s.GiaThueMoiNgayThem, s.TienCoc, s.TrangThai
-FROM dbo.ChiTietGioThue c
-JOIN dbo.GioThue g ON g.MaGioThue = c.MaGioThue
-JOIN dbo.SanPham s ON s.MaSanPham = c.MaSanPham
-WHERE g.MaTaiKhoan = @ma
-ORDER BY c.MaChiTietGioThue";
-            ThamSo(lenh, "@ma", maTaiKhoan, DbType.Int32);
-            await using var doc = await lenh.ExecuteReaderAsync();
-            while (await doc.ReadAsync())
-                ds.Add(new DongGioViewModel
-                {
-                    MaChiTiet = doc.GetInt32(0), MaSanPham = doc.GetInt32(1), Ten = doc.GetString(2),
-                    KichThuoc = doc.GetString(3), MauSac = doc.GetString(4),
-                    Anh = doc.IsDBNull(5) ? null : doc.GetString(5),
-                    SoLuong = doc.GetInt32(6),
-                    NgayNhan = doc.IsDBNull(7) ? null : DateOnly.FromDateTime(doc.GetDateTime(7)),
-                    NgayTra = doc.IsDBNull(8) ? null : DateOnly.FromDateTime(doc.GetDateTime(8)),
-                    GiaGoi = doc.GetDecimal(9), SoNgayGoi = doc.GetInt32(10), GiaNgayThem = doc.GetDecimal(11),
-                    TienCoc = doc.GetDecimal(12), NgungThue = !doc.GetBoolean(13)
-                });
-        }
+        var ds = await DocDongAsync(kn, null, maTaiKhoan);
         if (ds.Count == 0) return ds;
-
         var size = new Dictionary<int, List<LuaChonSize>>();
         await using (var lenh = kn.CreateCommand())
         {
@@ -115,6 +87,42 @@ ORDER BY b.MaSanPham";
             if (d.CacSize.All(x => x.MaSanPham != d.MaSanPham)) d.CacSize.Add(new LuaChonSize(d.MaSanPham, d.KichThuoc));
         }
         return ds;
+    }
+
+    internal static async Task<List<DongGioViewModel>> DocDongAsync(System.Data.Common.DbConnection kn,
+        System.Data.Common.DbTransaction? tran, int maTaiKhoan)
+    {
+        var ds = new List<DongGioViewModel>();
+        await using (var lenh = kn.CreateCommand())
+        {
+            lenh.Transaction = tran;
+            lenh.CommandText = @"SELECT c.MaChiTietGioThue, s.MaSanPham, s.TenSanPham, s.KichThuoc, s.MauSac, s.DuongDanAnh,
+       c.SoLuong, c.NgayNhan, c.NgayTraDuKien,
+       CASE WHEN s.GiaKhuyenMai IS NOT NULL AND SYSUTCDATETIME() BETWEEN s.NgayBatDauGiamGia AND s.NgayKetThucGiamGia
+            THEN s.GiaKhuyenMai ELSE s.GiaThueGoi END,
+       s.SoNgayThueTrongGoi, s.GiaThueMoiNgayThem, s.TienCoc, s.TrangThai
+FROM dbo.ChiTietGioThue c WITH (HOLDLOCK)
+JOIN dbo.GioThue g ON g.MaGioThue = c.MaGioThue
+JOIN dbo.SanPham s WITH (HOLDLOCK) ON s.MaSanPham = c.MaSanPham
+WHERE g.MaTaiKhoan = @ma
+ORDER BY c.MaChiTietGioThue";
+            ThamSo(lenh, "@ma", maTaiKhoan, DbType.Int32);
+            await using var doc = await lenh.ExecuteReaderAsync();
+            while (await doc.ReadAsync())
+                ds.Add(new DongGioViewModel
+                {
+                    MaChiTiet = doc.GetInt32(0), MaSanPham = doc.GetInt32(1), Ten = doc.GetString(2),
+                    KichThuoc = doc.GetString(3), MauSac = doc.GetString(4),
+                    Anh = doc.IsDBNull(5) ? null : doc.GetString(5),
+                    SoLuong = doc.GetInt32(6),
+                    NgayNhan = doc.IsDBNull(7) ? null : DateOnly.FromDateTime(doc.GetDateTime(7)),
+                    NgayTra = doc.IsDBNull(8) ? null : DateOnly.FromDateTime(doc.GetDateTime(8)),
+                    GiaGoi = doc.GetDecimal(9), SoNgayGoi = doc.GetInt32(10), GiaNgayThem = doc.GetDecimal(11),
+                    TienCoc = doc.GetDecimal(12), NgungThue = !doc.GetBoolean(13)
+                });
+        }
+        return ds;
+
     }
 
     public async Task<(bool ThanhCong, string? Loi, string? Ten)> ThemAsync(int maTaiKhoan, int maSanPham, string? kichThuoc,

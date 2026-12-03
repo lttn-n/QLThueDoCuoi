@@ -21,8 +21,8 @@ public sealed class DongGioViewModel
     public string MauSac { get; init; } = "";
     public string? Anh { get; init; }
     public int SoLuong { get; init; }
-    public DateOnly? NgayNhan { get; init; }
-    public DateOnly? NgayTra { get; init; }
+    public DateOnly? NgayNhan { get; set; }
+    public DateOnly? NgayTra { get; set; }
     public decimal GiaGoi { get; init; }
     public int SoNgayGoi { get; init; }
     public decimal GiaNgayThem { get; init; }

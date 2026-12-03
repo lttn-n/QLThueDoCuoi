@@ -1,76 +1,103 @@
-@{ ViewBag.Title = "Đặt thuê"; ViewBag.PageKey = "checkout"; Layout = "~/Views/Shared/_LayoutKhachHang.cshtml"; }
-@* Khung giao diện: dữ liệu mẫu tĩnh. Nhóm phụ trách thay bằng Model lấy từ SQL; chưa có xử lý ghi dữ liệu. *@
+@model DatDonInput
+@using System.Globalization
+@{
+    ViewBag.Title = "Đặt đơn thuê"; ViewBag.PageKey = "checkout"; Layout = "~/Views/Shared/_LayoutKhachHang.cshtml";
+    var gio = (GioThueViewModel)ViewBag.Gio;
+    var branches = (List<Dictionary<string,object?>>)ViewBag.ChiNhanh;
+    var vn = CultureInfo.GetCultureInfo("vi-VN"); var iv = CultureInfo.InvariantCulture;
+    string Tien(decimal v) => v.ToString("N0", vn) + "₫";
+    var homNay = DateTime.UtcNow.AddHours(7).ToString("yyyy-MM-dd");
+    var giao = Model.HinhThucNhan == "GIAOHANG"; var ck = Model.PhuongThucThanhToan == "CHUYENKHOAN";
+}
+@* Bước 2/3 sau giỏ thuê. Giao diện kiểm tra sơ bộ (dat-don.js); DatDonService kiểm tra lại toàn bộ trong khóa kho. *@
+@section styles { <link rel="stylesheet" href="~/css/dat-don.css" asp-append-version="true" /> }
 <div class="container">
-<div class="breadcrumb">
-<a class="" href="@Url.Action("Index", "Home", new { area = "" })">Trang chủ</a> <span>/</span> Giỏ thuê / Đặt thuê</div>
-<div class="page-head">
-<div>
-<span class="eyebrow">KIỂM TRA TRƯỚC KHI GỬI</span>
-<h1>Thông tin đặt thuê</h1>
-<p>Xác nhận người nhận và cách nhận trang phục.</p>
-</div>
-</div>
+<div class="breadcrumb"><a href="@Url.Action("Index", "Home", new { area = "" })">Trang chủ</a> <span>/</span> <a href="@Url.Action("Index", "GioThue", new { area = "" })">Giỏ thuê</a> <span>/</span> Đặt đơn</div>
+<ol class="order-steps" aria-label="Các bước đặt thuê"><li class="done">Giỏ thuê</li><li class="now">Thông tin &amp; thanh toán</li><li>Hoàn tất</li></ol>
+<div class="page-head"><div><span class="eyebrow">KIỂM TRA TRƯỚC KHI GỬI</span><h1>Xác nhận đơn thuê</h1><p>Điền người nhận, chọn ngày thuê, cách nhận và cách thanh toán.</p></div></div>
 <div class="cart-layout">
-<div class="card">
-<form data-ui-only>
+<form id="datdon" asp-controller="GioThue" asp-action="Checkout" asp-area="" method="post" class="card" data-dat-don data-ma-url="@Url.Action("KiemTraMa", "GioThue", new { area = "" })" data-today="@homNay" data-coc="@gio.TongCoc.ToString(iv)">
+<div asp-validation-summary="ModelOnly" class="alert error" role="alert"></div>
+<input asp-for="PhienBan" type="hidden" />
+@foreach (var chonId in Model.Chon) { <input type="hidden" name="Chon" value="@chonId" /> }
+
+<h2 class="step-title">Người nhận</h2>
 <div class="form-grid">
-<label class="field">
-<span>Họ tên người nhận</span>
-<input type="text" name="TenNguoiNhan" value="" autocomplete="off" data-suggest="ten" data-suggest-seed="@(User.Identity?.Name)" />
-</label>
-<label class="field">
-<span>Số điện thoại</span>
-<input type="text" name="SoDienThoaiNhan" value="" required autocomplete="off" inputmode="tel" data-suggest="sdt" />
-</label>
-<label class="field">
-<span>Hình thức nhận</span>
-<select name="HinhThucNhan">
-<option value="CUAHANG">Nhận tại cửa hàng</option>
-<option value="GIAOHANG">Giao tận nơi</option>
-</select>
-</label>
-<label class="field">
-<span>Địa chỉ giao (nếu có)</span>
-<input type="text" name="DiaChiNhan" value="" autocomplete="off" data-suggest="diachi" />
-</label>
-<label class="field"><span>Chi nhánh nhận tại cửa hàng</span><select name="MaChiNhanhNhan"><option value="1">DRAGNEEL - Chi nhánh 1</option><option value="2">DRAGNEEL - Chi nhánh 2</option></select></label>
-<label class="field"><span>Phương thức thanh toán</span><select name="PhuongThucThanhToan"><option value="TIENMAT">Tiền mặt</option><option value="CHUYENKHOAN">Chuyển khoản</option></select></label>
-<label class="field full">
-<span>Ghi chú</span>
-<textarea name="GhiChu">
-</textarea>
-</label>
+<div class="field"><label asp-for="TenNguoiNhan">Họ tên người nhận</label><input asp-for="TenNguoiNhan" maxlength="100" minlength="2" required autocomplete="off" data-suggest="ten" data-suggest-seed="@(User.Identity?.Name)" data-msg-required="Vui lòng nhập họ tên người nhận." /><span asp-validation-for="TenNguoiNhan" class="field-error"></span></div>
+<div class="field"><label asp-for="SoDienThoaiNhan">Số điện thoại</label><input asp-for="SoDienThoaiNhan" type="tel" inputmode="tel" maxlength="20" required autocomplete="off" pattern="(?:\+?84|0)(?:[ .\-]?\d){9}" data-suggest="sdt" data-msg-required="Vui lòng nhập số điện thoại." data-msg-pattern="Số điện thoại chưa đúng (ví dụ 0912345678)." /><span asp-validation-for="SoDienThoaiNhan" class="field-error"></span></div>
 </div>
+
+<h2 class="step-title">Cách nhận trang phục</h2>
+<div class="opt-group" role="radiogroup" aria-label="Cách nhận">
+<label class="opt"><input type="radio" asp-for="HinhThucNhan" value="CUAHANG" /><span class="opt-body"><span class="opt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/><path d="M5 12v8h14v-8M10 20v-4h4v4"/></svg></span><span class="opt-txt"><b>Nhận tại cửa hàng</b><small>Thử đồ và nhận tại chi nhánh</small></span><span class="opt-dot" aria-hidden="true"></span></span></label>
+<label class="opt"><input type="radio" asp-for="HinhThucNhan" value="GIAOHANG" /><span class="opt-body"><span class="opt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg></span><span class="opt-txt"><b>Giao tận nơi</b><small>Cửa hàng giao đến địa chỉ của bạn</small></span><span class="opt-dot" aria-hidden="true"></span></span></label>
+</div>
+<div class="form-grid">
+<div class="field full" id="pickup" @(giao ? "hidden" : "")><label asp-for="MaChiNhanhNhan">Chi nhánh nhận đồ</label>
+<select asp-for="MaChiNhanhNhan" data-msg-required="Vui lòng chọn chi nhánh nhận đồ."><option value="">Chọn chi nhánh</option>
+@foreach (var cn in branches) { var ma = Convert.ToInt32(cn["MaChiNhanh"]); <option value="@ma" selected="@(Model.MaChiNhanhNhan == ma)">@(cn["TenChiNhanh"]) · @(cn["DiaChi"])</option> }
+</select><span asp-validation-for="MaChiNhanhNhan" class="field-error"></span></div>
+<div class="field full" id="delivery" @(giao ? "" : "hidden")><label asp-for="DiaChiNhan">Địa chỉ giao hàng</label><input asp-for="DiaChiNhan" maxlength="500" minlength="10" autocomplete="off" data-suggest="diachi" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành" data-msg-required="Vui lòng nhập địa chỉ giao hàng." /><span asp-validation-for="DiaChiNhan" class="field-error"></span></div>
+</div>
+
+<h2 class="step-title">Thanh toán</h2>
+<div class="opt-group" role="radiogroup" aria-label="Phương thức thanh toán">
+<label class="opt"><input type="radio" asp-for="PhuongThucThanhToan" value="TIENMAT" /><span class="opt-body"><span class="opt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></svg></span><span class="opt-txt"><b>Tiền mặt</b><small>Trả trực tiếp khi nhận đồ</small></span><span class="opt-dot" aria-hidden="true"></span></span></label>
+<label class="opt"><input type="radio" asp-for="PhuongThucThanhToan" value="CHUYENKHOAN" /><span class="opt-body"><span class="opt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2.5v2.5H14zM19.5 14v.01M14 19.5v.01M17 18h3v3"/></svg></span><span class="opt-txt"><b>Chuyển khoản QR<em class="opt-tag">Nhanh</em></b><small>Quét mã ngay sau khi đặt đơn</small></span><span class="opt-dot" aria-hidden="true"></span></span></label>
+</div>
+<div id="channels" class="pay-channels" @(ck ? "" : "hidden")>
+<p class="pay-sub">Chọn ứng dụng để quét mã</p>
+<div class="opt-group" role="radiogroup" aria-label="Kênh chuyển khoản">
+<label class="opt"><input type="radio" asp-for="Kenh" value="MOMO" data-msg-required="Vui lòng chọn MoMo hoặc MB Bank." /><span class="opt-body"><span class="brand-badge momo" aria-hidden="true">mo</span><span class="opt-txt"><b>MoMo</b><small>Ví điện tử MoMo</small></span><span class="opt-dot" aria-hidden="true"></span></span></label>
+<label class="opt"><input type="radio" asp-for="Kenh" value="SEPAY" /><span class="opt-body"><span class="brand-badge mb" aria-hidden="true">MB</span><span class="opt-txt"><b>MB Bank</b><small>Quét QR đặt cọc · SePay tự xác nhận</small></span><span class="opt-dot" aria-hidden="true"></span></span></label>
+</div>
+</div>
+<div class="pay-note" data-pay-note="TIENMAT" @(ck ? "hidden" : "")><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg><p><b>Không cần trả trước.</b> Bạn thanh toán khi nhận trang phục, nhân viên sẽ cập nhật số tiền đã thu vào đơn.</p></div>
+<div class="pay-note" data-pay-note="CHUYENKHOAN" @(ck ? "" : "hidden")><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg><p><b>Chưa cần chuyển tiền ngay.</b> Sau khi đặt đơn, chọn MB để quét mã cọc theo đơn. Với MoMo, xem thời gian còn lại trên màn hình thanh toán. Tiền thuê và tiền cọc được chuyển riêng từng khoản.</p></div>
+
+<h2 class="step-title">Mã ưu đãi <small>(không bắt buộc)</small></h2>
+<div class="voucher-row"><input asp-for="MaUuDai" maxlength="50" autocomplete="off" placeholder="Nhập mã ưu đãi" aria-label="Mã ưu đãi" /><button type="button" class="btn ghost" data-voucher-apply>Áp dụng</button></div>
+<p class="voucher-msg" data-voucher-msg role="status" aria-live="polite" hidden></p>
+
+<div class="form-grid"><div class="field full"><label asp-for="GhiChu">Ghi chú cho cửa hàng</label><textarea asp-for="GhiChu" rows="2" maxlength="1000" autocomplete="off" placeholder="Không bắt buộc"></textarea><span asp-validation-for="GhiChu" class="field-error"></span></div></div>
 <div class="form-actions">
-<button type="button" class="btn primary" disabled aria-disabled="true">Xác nhận đặt thuê</button>
+<a class="btn ghost" href="@Url.Action("Index", "GioThue", new { area = "" })">Quay lại giỏ thuê</a>
+<button class="btn primary" type="submit" data-confirm="Bạn xác nhận đặt thuê các trang phục trong đơn này?" data-confirm-title="Xác nhận đặt thuê" data-confirm-ok="Đặt thuê">Xác nhận đặt thuê</button>
 </div>
 </form>
-</div>
-<div class="card">
-<h2>Tóm tắt đơn thuê</h2>
+
+<aside class="card order-summary">
+<h2>Đơn thuê của bạn</h2>
+<ul class="order-lines">
+@for (int i = 0; i < gio.Dong.Count; i++)
+{
+    var d = gio.Dong[i];
+    var posted = Model.Ngay.FirstOrDefault(n => n.MaChiTiet == d.MaChiTiet);
+    <li data-rental data-qty="@d.SoLuong" data-price="@d.GiaGoi.ToString(iv)" data-extra="@d.GiaNgayThem.ToString(iv)" data-days="@d.SoNgayGoi" data-max="@d.SoNgayToiDa">
+    <span class="ol-img ph">@if (!string.IsNullOrEmpty(d.Anh)) { <img src="@Url.Content("~" + d.Anh)" alt="" onerror="this.remove()" /> }</span>
+    <div class="ol-body">
+        <b>@d.Ten</b><small>Size @d.KichThuoc · @d.MauSac · SL @d.SoLuong</small>
+        <input type="hidden" form="datdon" name="Ngay[@i].MaChiTiet" value="@d.MaChiTiet" />
+        <div class="ol-dates">
+            <label>Nhận<input form="datdon" type="date" required min="@homNay" name="Ngay[@i].NgayNhan" value="@((posted?.NgayNhan ?? d.NgayNhan)?.ToString("yyyy-MM-dd"))" /></label>
+            <label>Trả<input form="datdon" type="date" required name="Ngay[@i].NgayTra" value="@((posted?.NgayTra ?? d.NgayTra)?.ToString("yyyy-MM-dd"))" /></label>
+        </div>
+        <small class="ol-rule">Gói @d.SoNgayGoi ngày · thêm ngày +@Tien(d.GiaNgayThem)/bộ · tối đa @d.SoNgayToiDa ngày</small>
+        <small class="ol-err" data-err hidden></small>
+    </div>
+    <b class="ol-price" data-line-price>@Tien(d.TienThue)</b></li>
+}
+</ul>
 <div class="summary-list">
-<div>
-<span>Tiền thuê</span>
-<b>2.800.000₫</b>
+<div><span>Tiền thuê</span><b id="rent">@Tien(gio.TongThue)</b></div>
+<div><span>Giảm giá</span><b id="discount">0₫</b></div>
+<div><span>Phí giao nhận</span><b>0₫</b></div>
+<div><span>Thanh toán</span><b id="payLabel">@(ck ? "Chuyển khoản QR" : "Tiền mặt")</b></div>
+<div><span>Tiền cọc</span><b>@Tien(gio.TongCoc)</b></div>
+<div class="total"><span>Tổng thanh toán</span><span id="total">@Tien(gio.TongBanDau)</span></div>
 </div>
-<div>
-<span>Phí giao nhận</span>
-<b>Nhận tại showroom</b>
-</div>
-<div>
-<span>Tiền cọc</span>
-<b>2.000.000₫</b>
-</div>
-<div>
-<span>Giảm giá</span>
-<b>0₫</b>
-</div>
-<div class="total">
-<span>Tổng ban đầu</span>
-<span>4.800.000₫</span>
+<small>Tiền cọc được theo dõi và hoàn riêng theo tình trạng đồ. Mã ưu đãi chỉ giảm trên tiền thuê.</small>
+</aside>
 </div>
 </div>
-<small>Tiền cọc được theo dõi và hoàn riêng theo tình trạng đồ.</small>
-</div>
-</div>
-</div>
+@section scripts { <script src="~/js/dat-don.js" asp-append-version="true"></script> }

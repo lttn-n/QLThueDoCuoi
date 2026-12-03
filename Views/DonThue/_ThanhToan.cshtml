@@ -1,0 +1,182 @@
+@model Dictionary<string,object?>
+@inject Microsoft.Extensions.Configuration.IConfiguration CauHinh
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment MoiTruong
+@using System.Globalization
+@{
+    var items = (List<Dictionary<string,object?>>)ViewBag.Items;
+    var payments = (List<Dictionary<string,object?>>)ViewBag.Payments;
+    string Money(decimal n) => n.ToString("N0",CultureInfo.GetCultureInfo("vi-VN")) + " ₫";
+    var rent = Math.Max(0m,items.Sum(d => Convert.ToDecimal(d["TienThue"])) + Convert.ToDecimal(Model["PhiGiaoNhan"]) - Convert.ToDecimal(Model["SoTienGiam"]));
+    var deposit = items.Sum(d => Convert.ToDecimal(d["TienCoc"]));
+    var status = Convert.ToString(Model["TrangThai"]);
+    var transfer = Equals(Model["PhuongThucThanhToan"],"CHUYENKHOAN");
+    var active = status is "DA_XAC_NHAN" or "DANG_THUE";
+    var code = Convert.ToString(Model.GetValueOrDefault("KenhThanhToan"));
+    var sepay = transfer && code == "SEPAY";
+    var timed = transfer && (code is "MB" or "MOMO");
+    var channel = code == "MB" ? "MB Bank" : "MoMo";
+    var deadline = DateTime.SpecifyKind(Convert.ToDateTime(Model["NgayDat"]),DateTimeKind.Utc).AddSeconds(1000);
+    var seconds = Math.Max(0,(int)Math.Ceiling((deadline-DateTime.UtcNow).TotalSeconds));
+    bool payable = timed ? seconds>0 && (active || status=="CHO_XAC_NHAN") : active;
+    string? qr = timed ? CauHinh["ThanhToan:Qr"+code] : null;
+    var bank = CauHinh["ThanhToan:TaiKhoanNhan"];
+    var qrCau = CauHinh["Sepay:QrImage"];
+    var qrSepay = Url.Content(string.IsNullOrWhiteSpace(qrCau) ? "~/images/thanh-toan/sepay-mb.png" : qrCau); // ảnh QR MB/SePay của cửa hàng
+    string Label(object? key) => Convert.ToString(key) switch {
+        "THU_THUE"=>"Tiền thuê","THU_COC"=>"Tiền cọc","THU_PHUPHI"=>"Phụ phí",
+        "HOAN_THUE"=>"Hoàn tiền thuê","HOAN_COC"=>"Hoàn tiền cọc","HOAN_PHUPHI"=>"Hoàn phụ phí",
+        "CHO_XU_LY"=>"Chờ đối soát","THANH_CONG"=>"Thành công","THAT_BAI"=>"Đã từ chối",_=>Convert.ToString(key) ?? ""
+    };
+    var tongCan = new[] { ("THU_THUE",rent),("THU_COC",deposit) };
+    decimal Da(string loai) => payments.Where(p => Equals(p["LoaiGiaoDich"],loai) && Equals(p["TrangThai"],"THANH_CONG")).Sum(p => Convert.ToDecimal(p["SoTien"]));
+    var conTong = tongCan.Sum(x => Math.Max(0m,x.Item2 - Da(x.Item1)));
+    var maDon = Convert.ToInt32(Model["MaDonThue"]);
+    var muc = tongCan.Where(x => !sepay || x.Item1 != "THU_COC").Select(x =>
+    {
+        var con = Math.Max(0m,x.Item2 - Da(x.Item1));
+        var cho = payments.Any(p => Equals(p["LoaiGiaoDich"],x.Item1) && Equals(p["TrangThai"],"CHO_XU_LY"));
+        return new QLThueDoCuoi.ViewModels.MucThanhToan(maDon,x.Item1,Label(x.Item1),con,cho,payable && transfer && con>0 && !cho,
+            transfer && !timed && status=="CHO_XAC_NHAN" && con>0 && !cho);
+    }).ToList();
+    // Trang DonThue/ThanhToan (sau khi đặt đơn chuyển khoản) tự mở cửa sổ thanh toán giữa màn hình.
+    var chiPopup = ViewData["ChiPopup"] is true;   // trang /DonThue/ThanhToan: chỉ hiện cửa sổ, không hiện chi tiết đơn
+    var autoOpen = chiPopup;
+    var mo = timed && payable && (active || status=="CHO_XAC_NHAN") && seconds>0;
+}
+<link rel="stylesheet" href="~/css/dat-don.css" asp-append-version="true" />
+@if (!chiPopup)
+{
+<section id="thanh-toan" class="diem-card diem-mt pay-card">
+    <h2>Thanh toán đơn #@(Model["MaDonThue"])@if (timed) { <span class="pay-chip">Chuyển khoản @channel</span> } else if (!transfer) { <span class="pay-chip">Tiền mặt</span> }</h2>
+    <div class="pay-rows">
+        <div class="pay-row"><span>Tiền thuê@(Convert.ToDecimal(Model["SoTienGiam"])>0 ? " (đã giảm " + Money(Convert.ToDecimal(Model["SoTienGiam"])) + ")" : "")</span><b>@Money(rent)</b></div>
+        <div class="pay-row"><span>Tiền cọc</span><b>@Money(deposit)</b></div>
+        <div class="pay-row"><span>Đã thanh toán</span><b>@Money(Da("THU_THUE") + Da("THU_COC"))</b></div>
+        @if (status != "DA_HUY") { <div class="pay-row"><span>Còn phải thanh toán</span><b>@Money(conTong)</b></div> }
+    </div>
+    @if (sepay)
+    {
+        var due = Math.Max(0m,deposit-Da("THU_COC"));
+        var account = CauHinh["Sepay:AccountNumber"];
+        if (due == 0 && deposit > 0) { <p><strong>Đã đặt cọc</strong></p> }
+        else if (due > 0 && (active || status=="CHO_XAC_NHAN"))
+        {
+            <div class="pay-cta" id="sepay-pending">
+                <p>Cần đặt cọc <b>@Money(due)</b> qua MB Bank để giữ đơn. Quét mã QR rồi chờ hệ thống xác nhận.</p>
+                <a class="btn primary" href="@Url.Action("ThanhToan", "DonThue", new { id = maDon })">Thanh toán đặt cọc</a>
+            </div>
+        }
+    }
+    @if (!sepay && !timed && transfer && status=="CHO_XAC_NHAN") { <p>Chờ cửa hàng xác nhận đơn trước khi thanh toán.</p> }
+    @if ((active || status=="CHO_XAC_NHAN") && !transfer) { <p>Thanh toán tiền mặt khi nhận trang phục. Nhân viên sẽ cập nhật số tiền đã thu tại đây.</p> }
+    @if (mo)
+    {
+        <div class="pay-cta">
+            <p>Quét mã <b>@channel</b> để chuyển tiền thuê và tiền cọc. Mã có hiệu lực trong thời gian còn lại, bạn có thể mở lại bất cứ lúc nào.</p>
+            <button type="button" class="btn primary" data-pay-open>Mở mã QR thanh toán</button>
+        </div>
+    }
+    else if (timed && (active || status=="CHO_XAC_NHAN"))
+    {
+        <div class="pay-cta"><p><b>Hết thời gian chờ thanh toán.</b> Liên hệ cửa hàng nếu bạn đã chuyển tiền.</p></div>
+    }
+    @if (!timed && active && transfer)
+    {
+        <p>@(string.IsNullOrWhiteSpace(bank) ? "Liên hệ showroom để nhận thông tin tài khoản chuyển khoản." : "Tài khoản nhận: " + bank)</p>
+        <p>@(sepay ? "Phần dưới dùng để chuyển tiền thuê." : "Chuyển riêng từng khoản còn thiếu.") Ghi mã đơn #@(Model["MaDonThue"]) và loại khoản trong nội dung chuyển, sau đó gửi mã giao dịch tương ứng.</p>
+    }
+    @if (!mo)
+    {
+        <partial name="_BaoChuyenKhoan" model="muc" />
+    }
+    @if (payments.Count>0)
+    {
+        <h3>Lịch sử thanh toán</h3>
+        <ul class="pay-hist">
+        @foreach (var p in payments)
+        {
+            <li><span>@Label(p["LoaiGiaoDich"]) · @Money(Convert.ToDecimal(p["SoTien"]))</span><span>@Label(p["TrangThai"]) · @p["MaThamChieu"]</span></li>
+        }
+        </ul>
+    }
+</section>
+}
+@if (mo)
+{
+        <dialog id="pay-modal" class="pay-modal" @(autoOpen ? "data-auto" : "") aria-labelledby="pm-title" data-after-close="@(chiPopup ? Url.Action("Details", "DonThue", new { id = maDon }, null, null, "thanh-toan") : "")">
+            <div class="pm-box">
+                <button type="button" class="pm-close" data-pay-close aria-label="Đóng">×</button>
+                <header class="pm-head">
+                    <span class="pm-chip">@channel</span>
+                    <h3 id="pm-title">Thanh toán đơn #@(Model["MaDonThue"])</h3>
+                    <p id="payment-clock" class="pay-clock" data-seconds="@seconds"></p>
+                </header>
+                <div class="pm-qr" id="payment-qr">
+                    @if (string.IsNullOrWhiteSpace(qr)) { <div><p>Mã QR @channel</p><small>Chưa có ảnh mã QR. Cửa hàng cần khai báo ThanhToan:Qr@(code) trong appsettings.json.</small></div> }
+                    else { <img src="@Url.Content(qr)" alt="Mã QR @channel" /> }
+                </div>
+                <div class="pm-copy">
+                    <span>Nội dung chuyển khoản</span>
+                    <b>DRAGNEEL @(Model["MaDonThue"])</b>
+                    <button type="button" class="btn small" data-copy="DRAGNEEL @(Model["MaDonThue"])">Sao chép</button>
+                </div>
+                <div class="pm-total"><span>Còn phải thanh toán</span><b>@Money(conTong)</b></div>
+                <p class="pm-note">Chuyển <b>riêng</b> tiền thuê và tiền cọc, sau đó nhập mã giao dịch cho từng khoản bên dưới.</p>
+                <partial name="_BaoChuyenKhoan" model="muc" />
+            </div>
+        </dialog>
+}
+
+<script>
+(() => {
+    const panel = document.querySelector('#sepay-pending');
+    if (!panel) return;
+    async function check() {
+        if (!document.hidden) {
+            try {
+                const response = await fetch(location.href,{cache:'no-store'});
+                if (response.ok && !response.redirected) {
+                    const page = new DOMParser().parseFromString(await response.text(),'text/html');
+                    if (page.getElementById('thanh-toan') && !page.getElementById('sepay-pending')) {
+                        location.reload();
+                        return;
+                    }
+                }
+            } catch { /* Kiểm tra lại khi có mạng. */ }
+        }
+        setTimeout(check, 8000);
+    }
+    setTimeout(check, 8000);
+})();
+
+(() => {
+    const modal = document.getElementById('pay-modal');
+    if (modal) {
+        const open = () => { if (!modal.open) modal.showModal(); };
+        document.querySelectorAll('[data-pay-open]').forEach(b => b.addEventListener('click', open));
+        modal.querySelectorAll('[data-pay-close]').forEach(b => b.addEventListener('click', () => modal.close()));
+        modal.addEventListener('click', e => { if (e.target === modal) modal.close(); });
+        modal.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Đã chép'; setTimeout(() => b.textContent = 'Sao chép', 1500); } catch { }
+        }));
+        if (modal.dataset.afterClose) modal.addEventListener('close', () => { location.href = modal.dataset.afterClose; });
+        if (modal.hasAttribute('data-auto')) open();
+    }
+    const clock = document.querySelector('#payment-clock');
+    if (!clock) return;
+    const end = Date.now() + Number(clock.dataset.seconds)*1000;
+    function tick() {
+        const left = Math.max(0,Math.ceil((end-Date.now())/1000));
+        clock.textContent = left ? 'Còn lại '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0') : 'Đã hết thời gian chờ thanh toán.';
+        if (!left) {
+            document.querySelectorAll('#thanh-toan form, .pay-modal form').forEach(el => el.hidden=true);
+            const qr = document.querySelector('#payment-qr');
+            if (qr) qr.innerHTML = '<div><p>Hết thời gian chờ</p><small>Liên hệ cửa hàng nếu bạn đã chuyển tiền.</small></div>';
+            document.querySelectorAll('[data-pay-open]').forEach(b => b.hidden = true);
+            return;
+        }
+        setTimeout(tick, 500);
+    }
+    tick();
+})();
+</script>

@@ -1,0 +1,70 @@
+@model QLThueDoCuoi.ViewModels.DonView
+@using QLThueDoCuoi.ViewModels
+@{
+    var d = Model;
+    var chiNhanh = ViewBag.ChiNhanh as List<Dictionary<string, object?>> ?? new();
+    var maCn = Convert.ToString(d.Don.GetValueOrDefault("MaChiNhanhNhan"));
+}
+<dialog class="dt-modal" id="huy-@d.Id" data-huy aria-label="Đơn thuê #@d.Id">
+    <div class="dt-modal-box">
+        <button type="button" class="dt-x" data-close aria-label="Đóng">×</button>
+
+        <div data-step="info">
+            <partial name="_DonInfo" model="d" />
+            @if (d.DaCoc > 0) { <p class="dt-note">Tiền cọc @DonFmt.Money(d.DaCoc) đã chuyển sẽ được cửa hàng liên hệ hoàn lại sau khi hủy.</p> }
+            <div class="dt-modal-actions">
+                @if (d.CoTheDoiNoiNhan) { <button type="button" class="dt-btn" data-go="address">Thay đổi địa chỉ</button> }
+                <button type="button" class="dt-btn dt-btn-danger" data-go="reason">Hủy đơn hàng</button>
+            </div>
+        </div>
+
+        <div data-step="reason" hidden>
+            <form asp-controller="DonThue" asp-action="Huy" asp-area="" method="post" data-reason-form>
+                <input type="hidden" name="id" value="@d.Id" />
+                <h3 class="dt-modal-title">Lý do hủy đơn #@d.Id</h3>
+                <p class="dt-sub">Hãy cho Dragneel biết lý do để chúng mình phục vụ bạn tốt hơn.</p>
+                <div class="dt-reasons" role="radiogroup" aria-label="Lý do hủy đơn">
+                    @foreach (var ly in DonFmt.LyDoHuy)
+                    {
+                        <label class="dt-reason"><input type="radio" name="lyDo" value="@ly" /><span>@ly</span></label>
+                    }
+                    <label class="dt-reason"><input type="radio" name="lyDo" value="__khac" data-other /><span>Lý do khác</span></label>
+                    <textarea name="lyDoKhac" rows="3" maxlength="280" placeholder="Nhập lý do của bạn…" data-other-text hidden></textarea>
+                </div>
+                <div class="dt-modal-actions">
+                    <button type="button" class="dt-btn" data-go="info">Quay lại</button>
+                    <button type="submit" class="dt-btn dt-btn-danger" data-submit-cancel disabled>Hủy đơn hàng</button>
+                </div>
+            </form>
+        </div>
+
+        @if (d.CoTheDoiNoiNhan)
+        {
+            <div data-step="address" hidden>
+                <form asp-controller="DonThue" asp-action="DoiNoiNhan" asp-area="" method="post" novalidate>
+                    <input type="hidden" name="id" value="@d.Id" />
+                    <h3 class="dt-modal-title">Thay đổi @(d.GiaoTanNoi ? "địa chỉ giao hàng" : "chi nhánh nhận")</h3>
+                    @if (d.GiaoTanNoi)
+                    {
+                        <label class="dt-field"><span>Địa chỉ giao hàng mới</span>
+                            <textarea name="diaChi" rows="3" maxlength="500" required minlength="10" autocomplete="off">@d.S("DiaChiNhan")</textarea></label>
+                    }
+                    else
+                    {
+                        <label class="dt-field"><span>Chi nhánh nhận đồ</span>
+                            <select name="maChiNhanh">
+                                @foreach (var cn in chiNhanh)
+                                {
+                                    <option value="@cn["MaChiNhanh"]" selected="@(Convert.ToString(cn["MaChiNhanh"]) == maCn)">@cn["TenChiNhanh"] — @cn["DiaChi"]</option>
+                                }
+                            </select></label>
+                    }
+                    <div class="dt-modal-actions">
+                        <button type="button" class="dt-btn" data-go="info">Quay lại</button>
+                        <button type="submit" class="dt-btn dt-btn-primary">Lưu thay đổi</button>
+                    </div>
+                </form>
+            </div>
+        }
+    </div>
+</dialog>

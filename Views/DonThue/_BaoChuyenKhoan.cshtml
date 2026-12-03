@@ -1,0 +1,35 @@
+@model IEnumerable<QLThueDoCuoi.ViewModels.MucThanhToan>
+@using System.Globalization
+@{ string Money(decimal n) => n.ToString("N0", CultureInfo.GetCultureInfo("vi-VN")) + " ₫"; }
+@foreach (var m in Model)
+{
+    if (m.ChoPhepGui)
+    {
+        <form asp-controller="DonThue" asp-action="BaoChuyenKhoan" method="post" class="pay-report">
+            <input type="hidden" name="id" value="@m.MaDon" />
+            <input type="hidden" name="loai" value="@m.Loai" />
+            <label>
+                <span class="pay-report-title">@m.Nhan <b>@Money(m.Con)</b></span>
+                <span class="pay-report-hint">Chuyển đúng số tiền này rồi nhập mã giao dịch ngân hàng.</span>
+                <input name="ma" maxlength="100" required autocomplete="off" placeholder="Mã giao dịch" pattern="[A-Za-z0-9\-/]{1,100}" data-msg-pattern="Mã giao dịch chỉ gồm chữ, số, dấu gạch ngang hoặc gạch chéo." />
+            </label>
+            <button class="btn primary" type="submit" data-confirm="Bạn đã chuyển khoản @Money(m.Con) cho khoản @m.Nhan.ToLowerInvariant()? Cửa hàng sẽ đối soát mã giao dịch bạn nhập." data-confirm-title="Gửi mã giao dịch" data-confirm-ok="Gửi mã">Gửi mã đối soát</button>
+        </form>
+    }
+    else if (m.ChoXacNhanDon)
+    {
+        @* Đơn đang chờ cửa hàng xác nhận: hiện sẵn khung gửi mã (làm mờ) để khách biết chỗ chuyển khoản, mở ngay khi đơn được xác nhận. *@
+        <div class="pay-report is-locked" aria-disabled="true">
+            <label>
+                <span class="pay-report-title">@m.Nhan <b>@Money(m.Con)</b></span>
+                <span class="pay-report-hint">Mở sau khi cửa hàng xác nhận đơn. Khi đó bạn chuyển đúng số tiền này rồi nhập mã giao dịch ngân hàng tại đây.</span>
+                <input disabled placeholder="Mã giao dịch" tabindex="-1" />
+            </label>
+            <button class="btn primary" type="button" disabled>Gửi mã đối soát</button>
+        </div>
+    }
+    else if (m.ChoDoiSoat)
+    {
+        <p class="pay-chip">@m.Nhan: chờ cửa hàng đối soát</p>
+    }
+}

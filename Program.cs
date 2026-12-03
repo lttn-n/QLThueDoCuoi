@@ -28,21 +28,23 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.Name = "DragneelWedding.Auth";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-            ? CookieSecurePolicy.SameAsRequest
-            : CookieSecurePolicy.Always;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+
         options.LoginPath = "/TaiKhoan/Login";
         options.AccessDeniedPath = "/TaiKhoan/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
         options.SlidingExpiration = true;
     });
-builder.Services.AddAuthorization();
 
+builder.Services.AddAuthorization();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<KetNoiDatabase>();
 builder.Services.AddScoped<LoaiSanPhamRepository>();
 builder.Services.AddScoped<SanPhamRepository>();
 builder.Services.AddScoped<GioThueRepository>();
+builder.Services.AddScoped<KhuyenMaiService>();
+builder.Services.AddScoped<DatDonService>();
+builder.Services.AddScoped<ThanhToanKhachHangService>();
 builder.Services.AddScoped<TaiKhoanRepository>();
 builder.Services.AddSingleton<IPasswordHasher<TaiKhoan>, PasswordHasher<TaiKhoan>>();
 builder.Services.AddScoped<ITaiKhoanService, TaiKhoanService>();
@@ -64,6 +66,7 @@ builder.Services.AddScoped<DonThueService>();
 builder.Services.AddScoped<NhanVienService>();
 builder.Services.AddScoped<ThanhToanNhanVienService>();
 var app = builder.Build();
+await DamBaoSchemaDatDon.ChayAsync(app.Services);
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

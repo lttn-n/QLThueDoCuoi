@@ -252,6 +252,14 @@
 
                     <td>
                         @TiengViet(row["TrangThai"])
+                        @if (Equals(row["TrangThai"],"CHO_XU_LY") && Equals(row["PhuongThuc"],"CHUYENKHOAN"))
+                        {
+                            <form asp-action="DoiSoat" method="post">
+                                <input type="hidden" name="id" value="@(row["MaThanhToan"])" />
+                                <button class="btn" name="duyet" value="true">Đã đối chiếu và nhận đủ</button>
+                                <button class="btn" name="duyet" value="false">Từ chối</button>
+                            </form>
+                        }
                     </td>
 
                     <td>@(row["MaThamChieu"])</td>

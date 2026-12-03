@@ -1,0 +1,85 @@
+/* Đơn thuê của tôi: danh sách, chi tiết, cửa sổ hủy đơn. Dùng biến màu chung nên tự đổi theo giao diện sáng/tối. */
+.dt-page{--dt-bg:var(--paper,#fff);--dt-red:#c0584a}
+.dt-sub{display:block;font-size:11px;color:var(--mut,#7a6b60);margin-top:2px}
+.dt-chip{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;background:var(--soft,#eee6dc);color:var(--ink)}
+.dt-chip.green{background:#e5f0e7;color:#3f7552}.dt-chip.amber{background:#fff1d4;color:#956d26}.dt-chip.blue{background:#e7eff9;color:#4a6c92}.dt-chip.red{background:#f8e7e4;color:#a85850}
+html[data-theme=dark] .dt-chip.green{background:#1f3326;color:#8fc9a0}html[data-theme=dark] .dt-chip.amber{background:#3a2e17;color:#e2bd7a}html[data-theme=dark] .dt-chip.blue{background:#1d2a39;color:#8fb2d6}html[data-theme=dark] .dt-chip.red{background:#3a1f1b;color:#e59a90}
+
+.dt-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
+.dt-tabs button{display:inline-flex;gap:7px;align-items:center;padding:9px 16px;border:1px solid var(--line);border-radius:999px;background:var(--dt-bg);color:var(--mut);font-size:12px;cursor:pointer}
+.dt-tabs button i{font-style:normal;font-size:10px;min-width:18px;padding:1px 6px;border-radius:999px;background:var(--soft);color:var(--ink);text-align:center}
+.dt-tabs button.is-active{background:var(--brown,#8b6b52);border-color:var(--brown,#8b6b52);color:#fff}
+.dt-tabs button.is-active i{background:#ffffff30;color:#fff}
+
+.dt-list{display:grid;gap:16px}
+.dt-card{background:var(--dt-bg);border:1px solid var(--line);border-radius:12px;padding:20px 22px;box-shadow:0 8px 26px -18px rgba(59,47,39,.45)}
+.dt-card[hidden]{display:none}
+.dt-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.dt-card-head b{font:500 20px var(--serif,Georgia,serif)}
+.dt-card-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line)}
+.dt-money{display:grid;gap:4px;font-size:12px;color:var(--mut)}.dt-money b{color:var(--ink);font-size:14px}
+.dt-card-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+.dt-items{list-style:none;margin:0;padding:0;display:grid}
+.dt-items li{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+.dt-items li:last-child{border-bottom:0}
+.dt-thumb{flex:0 0 58px;width:58px;height:74px;border-radius:8px;overflow:hidden;background:var(--soft,#eee6dc)}
+.dt-thumb img{width:100%;height:100%;object-fit:cover}
+.dt-item-main{display:grid;gap:2px;min-width:0;flex:1}.dt-item-main b{font-size:14px}.dt-item-main span{font-size:12px;color:var(--mut)}.dt-item-main span b{font-size:12px;color:var(--ink)}
+.dt-item-price{margin-left:auto;font:500 17px var(--serif,Georgia,serif);white-space:nowrap}
+.dt-items .dt-more{font-size:12px;color:var(--mut);padding:8px 0 0}
+.dt-items-compact{padding:4px 0 10px}
+
+.dt-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border:1px solid var(--line);border-radius:8px;background:var(--dt-bg);color:var(--ink);font-size:13px;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s,color .15s}
+.dt-btn:hover:not(:disabled){border-color:var(--brown);color:var(--brown)}
+.dt-btn-primary{background:var(--brown,#8b6b52);border-color:var(--brown,#8b6b52);color:#fff}.dt-btn-primary:hover:not(:disabled){color:#fff;filter:brightness(.92)}
+.dt-btn-danger{border-color:var(--line);color:var(--mut)}
+.dt-btn-danger:disabled{opacity:.55;cursor:not-allowed}
+.dt-btn-danger.is-ready:not(:disabled){background:#fde8e6;border-color:#f1b6af;color:#b4382b}   /* đỏ nhạt khi được phép hủy */
+.dt-btn-danger.is-ready:not(:disabled):hover{background:#f9d4d0;color:#9c2c20;border-color:#e99d94}
+html[data-theme=dark] .dt-btn-danger.is-ready:not(:disabled){background:#3a1f1b;border-color:#7a3a33;color:#f0a59b}
+
+.dt-empty{padding:46px 24px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--mut);display:grid;gap:12px;justify-items:center}
+.dt-empty h2{font-size:26px;color:var(--ink)}
+
+/* Chi tiết đơn (dùng chung cho trang chi tiết và cửa sổ hủy) */
+.dt-detail-card{background:var(--dt-bg);border:1px solid var(--line);border-radius:12px;padding:6px 24px 10px}
+.dt-detail-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:22px}
+.dt-info-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 0 16px;border-bottom:1px solid var(--line)}
+.dt-info-head small{display:block;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut)}
+.dt-info-head b{font:500 26px var(--serif,Georgia,serif)}
+.dt-block{padding:18px 0;border-bottom:1px solid var(--line)}.dt-block:last-child{border-bottom:0}
+.dt-block h4{margin:0 0 12px;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--brown)}.dt-block h4 small{letter-spacing:0;text-transform:none;color:var(--mut);font-size:12px}
+.dt-kv,.dt-sum{margin:0;display:grid;gap:10px}
+.dt-kv>div{display:grid;grid-template-columns:130px 1fr;gap:14px;font-size:13px}
+.dt-kv dt,.dt-sum dt{color:var(--mut)}.dt-kv dd,.dt-sum dd{margin:0;min-width:0;overflow-wrap:anywhere}.dt-kv dd span{color:var(--mut);font-size:12px}
+.dt-sum>div{display:flex;justify-content:space-between;gap:14px;font-size:13px;align-items:center}
+.dt-sum dd{text-align:right}
+.dt-sum .dt-total{border-top:1px solid var(--line);padding-top:12px;margin-top:2px;font-size:15px}.dt-sum .dt-total dd{font:500 22px var(--serif,Georgia,serif);color:var(--brown)}
+
+/* Cửa sổ giữa màn hình, nền phía sau mờ */
+dialog.dt-modal{padding:0;border:0;background:transparent;max-width:none;max-height:none;width:100%;height:100%;overflow:hidden;color:var(--ink)}
+dialog.dt-modal::backdrop{background:rgba(24,16,11,.55);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+dialog.dt-modal[open]{display:grid;place-items:center;padding:20px}
+.dt-modal-box{position:relative;width:min(560px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--dt-bg,#fff);border:1px solid var(--line);border-radius:16px;padding:26px 28px 24px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);animation:dtPop .22s var(--ease,ease)}
+@keyframes dtPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.dt-x{position:absolute;top:12px;right:14px;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--mut);font-size:24px;line-height:1;cursor:pointer}.dt-x:hover{background:var(--soft)}
+.dt-modal-title{font:500 24px var(--serif,Georgia,serif);margin:0 0 6px;padding-right:34px}
+.dt-modal .dt-info-head{padding-top:6px;padding-right:38px}
+.dt-modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.dt-modal-actions .dt-btn{flex:1 1 150px}
+.dt-note{margin:10px 0 0;padding:10px 14px;border-radius:8px;background:var(--soft);color:var(--mut);font-size:12px}
+.dt-reasons{display:grid;gap:10px;margin-top:16px}
+.dt-reason{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid var(--line);border-radius:10px;font-size:13px;cursor:pointer;transition:border-color .15s,background .15s}
+.dt-reason:hover{border-color:var(--brown)}
+.dt-reason input{accent-color:var(--brown);width:17px;height:17px;margin:0;flex:none}
+.dt-reason:has(input:checked){border-color:var(--brown);background:var(--soft)}
+.dt-reasons textarea,.dt-field textarea,.dt-field select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg,#fff);color:var(--ink);font:inherit;resize:vertical}
+.dt-reasons textarea:focus,.dt-field textarea:focus,.dt-field select:focus{outline:2px solid color-mix(in srgb,var(--brown) 40%,transparent);border-color:var(--brown)}
+.dt-field{display:grid;gap:8px;margin-top:16px;font-size:13px}.dt-field>span{color:var(--mut)}
+html.dt-lock{overflow:hidden}
+
+@media(max-width:600px){
+  .dt-card{padding:16px}.dt-kv>div{grid-template-columns:1fr;gap:2px}
+  .dt-modal-box{padding:22px 18px 18px}.dt-card-actions{width:100%}.dt-card-actions .dt-btn{flex:1}
+}

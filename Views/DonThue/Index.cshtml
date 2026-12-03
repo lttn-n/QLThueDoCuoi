@@ -1,11 +1,83 @@
 @using System
 @using System.Collections.Generic
-@using System.Globalization
+@using QLThueDoCuoi.ViewModels
 @model List<Dictionary<string,object?>>
-@{ string V(Dictionary<string,object?> r,string k)=>Convert.ToString(r.GetValueOrDefault(k))??"";
-   string Money(object? v)=>Convert.ToDecimal(v??0).ToString("N0",CultureInfo.GetCultureInfo("vi-VN"))+" đ"; }
-<link rel="stylesheet" href="~/css/diem-trang.css" asp-append-version="true" />
-<main class="diem-page"><div class="diem-wrap"><p class="diem-eyebrow">DRAGNEEL · MY RENTALS</p><h1 class="diem-title">Đơn thuê của tôi</h1><p class="diem-lead">Theo dõi tình trạng đơn và thông tin thuê trang phục của bạn.</p>
-@if(Model.Count==0){<div class="diem-empty"><h2>Chưa có đơn thuê</h2><p>Bắt đầu hành trình cùng Dragneel bằng cách chọn trang phục bạn yêu thích.</p><a asp-controller="SanPham" asp-action="Index" class="diem-btn">Khám phá sản phẩm</a></div>}
-else{<div class="diem-grid">@foreach(var r in Model){<article class="diem-card"><p class="diem-eyebrow">MÃ ĐƠN #@V(r,"MaDonThue")</p><h2>Đơn thuê #@V(r,"MaDonThue")</h2><p>Ngày đặt: @Convert.ToDateTime(r["NgayDat"]).AddHours(7).ToString("dd/MM/yyyy HH:mm")</p><p>Trạng thái: <strong>@V(r,"TrangThai")</strong></p><p>Tiền thuê: <strong>@Money(r.GetValueOrDefault("TienThue"))</strong></p><p>Tiền cọc: @Money(r.GetValueOrDefault("TienCoc"))</p><p>Giảm giá: @Money(r.GetValueOrDefault("SoTienGiam"))</p><p>Phí giao nhận: @Money(r.GetValueOrDefault("PhiGiaoNhan"))</p><div class="diem-card-footer"><a class="diem-link" asp-action="Details" asp-route-id="@r["MaDonThue"]">Xem chi tiết →</a></div></article>}</div>}
-</div></main>
+@{
+    ViewBag.Title = "Đơn thuê của tôi"; ViewBag.PageKey = "orders";
+    var sp = ViewBag.SanPham as Dictionary<int, List<Dictionary<string,object?>>> ?? new();
+    var dons = Model.Select(r => {
+        var id = Convert.ToInt32(r["MaDonThue"]);
+        return new DonView(r, sp.GetValueOrDefault(id) ?? new(), Convert.ToDecimal(r.GetValueOrDefault("DaCoc") ?? 0));
+    }).ToList();
+    int Dem(string nhom) => dons.Count(x => DonFmt.Nhom(x.TrangThai) == nhom);
+}
+@section styles { <link rel="stylesheet" href="~/css/don-thue.css" asp-append-version="true" /> }
+<div class="container">
+<div class="breadcrumb"><a href="@Url.Action("Index", "Home", new { area = "" })">Trang chủ</a> <span>/</span> Đơn thuê của tôi</div>
+<div class="account-layout">@await Html.PartialAsync("_MenuTaiKhoan")
+<section class="account-content dt-page">
+    <div class="page-head"><div>
+        <span class="eyebrow">ĐƠN HÀNG CỦA BẠN</span>
+        <h1>Đơn thuê của tôi</h1>
+        <p>Theo dõi tình trạng các đơn đã đặt, xem chi tiết hoặc hủy khi cần.</p>
+    </div></div>
+
+@if (dons.Count == 0)
+{
+    <div class="dt-empty"><h2>Chưa có đơn thuê</h2><p>Bắt đầu hành trình cùng Dragneel bằng cách chọn trang phục bạn yêu thích.</p>
+        <a class="btn primary" href="@Url.Action("Index", "SanPham", new { area = "" })">Khám phá sản phẩm</a></div>
+}
+else
+{
+    <div class="dt-tabs" role="tablist" aria-label="Lọc đơn thuê">
+        <button type="button" class="is-active" data-dt-filter="ALL">Tất cả <i>@dons.Count</i></button>
+        <button type="button" data-dt-filter="XULY">Đang xử lý <i>@Dem("XULY")</i></button>
+        <button type="button" data-dt-filter="DANG_THUE">Đang thuê <i>@Dem("DANG_THUE")</i></button>
+        <button type="button" data-dt-filter="HOAN_TAT">Hoàn tất <i>@Dem("HOAN_TAT")</i></button>
+        <button type="button" data-dt-filter="DA_HUY">Đã hủy <i>@Dem("DA_HUY")</i></button>
+    </div>
+
+    <div class="dt-list">
+    @foreach (var d in dons)
+    {
+        var nhom = DonFmt.Nhom(d.TrangThai);
+        var hien = d.Items.Take(2).ToList();
+        <article class="dt-card" data-dt-card data-group="@nhom">
+            <header class="dt-card-head">
+                <div><b>Đơn #@d.Id</b><span class="dt-sub">Đặt ngày @Convert.ToDateTime(d.Don["NgayDat"]).AddHours(7).ToString("dd/MM/yyyy HH:mm")</span></div>
+                <span class="dt-chip @DonFmt.Tone(d.TrangThai)">@DonFmt.Trang(d.TrangThai)</span>
+            </header>
+            <ul class="dt-items dt-items-compact">
+                @foreach (var i in hien)
+                {
+                    var anh = Convert.ToString(i.GetValueOrDefault("DuongDanAnh"));
+                    <li>
+                        <span class="dt-thumb">@if (!string.IsNullOrEmpty(anh)) { <img src="@Url.Content("~" + anh)" alt="" loading="lazy" onerror="this.remove()" /> }</span>
+                        <div class="dt-item-main">
+                            <b>@Convert.ToString(i["TenSanPhamKhiThue"])</b>
+                            <span>Size @Convert.ToString(i["KichThuocKhiThue"]) · @Convert.ToString(i["MauSacKhiThue"]) · SL: @Convert.ToString(i["SoLuong"])</span>
+                            <span>@Convert.ToDateTime(i["NgayNhan"]).ToString("dd/MM/yyyy") → @Convert.ToDateTime(i["NgayTraDuKien"]).ToString("dd/MM/yyyy")</span>
+                        </div>
+                    </li>
+                }
+                @if (d.Items.Count > hien.Count) { <li class="dt-more">+ @(d.Items.Count - hien.Count) sản phẩm khác</li> }
+            </ul>
+            <footer class="dt-card-foot">
+                <div class="dt-money">
+                    <span>@d.TongSoLuong món · Tiền thuê <b>@DonFmt.Money(d.TongThue)</b></span>
+                    <span>Cọc <b>@DonFmt.Money(d.TienCoc)</b> <span class="dt-chip @(d.DaDatCoc ? "green" : "amber")">@(d.DaDatCoc ? "Đã đặt cọc" : "Chưa đặt cọc")</span></span>
+                </div>
+                <div class="dt-card-actions">
+                    <a class="dt-btn" asp-action="Details" asp-route-id="@d.Id">Xem chi tiết</a>
+                    @if (d.CoTheHuy) { <button type="button" class="dt-btn dt-btn-danger" data-open-huy="huy-@d.Id">Hủy đơn hàng</button> }
+                </div>
+            </footer>
+        </article>
+    }
+    </div>
+    <p class="dt-empty dt-no-results" hidden>Không có đơn thuê thuộc trạng thái này.</p>
+
+    @foreach (var d in dons.Where(x => x.CoTheHuy)) { <partial name="_HuyDonDialog" model="d" view-data="ViewData" /> }
+}
+</section></div></div>
+@section scripts { <script src="~/js/don-thue.js" asp-append-version="true"></script> }

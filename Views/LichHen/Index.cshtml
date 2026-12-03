@@ -5,7 +5,7 @@
 @model List<Dictionary<string, object?>>
 
 @{
-    ViewData["Title"] = "Lịch hẹn thử đồ của tôi";
+    ViewData["Title"] = "Lịch hẹn thử đồ của tôi"; ViewBag.PageKey = "appointments";
 
     string V(Dictionary<string, object?> r, string k)
         => Convert.ToString(r.GetValueOrDefault(k)) ?? "";
@@ -35,34 +35,7 @@
 
         <div class="lh-layout">
 
-            <!-- MENU BEN TRAI -->
-            <aside class="lh-sidebar">
-                <div class="lh-user">
-                    <div class="lh-avatar">D</div>
-                    <div>
-                        <small>TÀI KHOẢN CỦA BẠN</small>
-                        <strong>Khách hàng DRAGNEEL</strong>
-                    </div>
-                </div>
-
-                <div class="lh-menu">
-                    <div class="lh-menu-title">
-                        TÀI KHOẢN CỦA TÔI
-                    </div>
-
-                    <a class="lh-menu-link active"
-                       asp-controller="LichHen"
-                       asp-action="Index">
-                        ♧ Lịch hẹn thử đồ
-                    </a>
-
-                    <a class="lh-menu-link"
-                       asp-controller="LichHen"
-                       asp-action="Create">
-                        ＋ Đặt lịch mới
-                    </a>
-                </div>
-            </aside>
+            @await Html.PartialAsync("_MenuTaiKhoan")
 
             <!-- NOI DUNG CHINH -->
             <section class="lh-main">

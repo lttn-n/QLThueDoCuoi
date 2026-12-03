@@ -37,6 +37,13 @@
   const vnDate = v => v.split('-').reverse().join('/');
   let lastShown = '', seq = 0, timer;
   const thongBao = (title, message) => window.DragneelConfirm ? DragneelConfirm({ title, message, ok: 'OK', single: true }) : Promise.resolve(alert(message));
+  form.querySelector('[data-add-btn]').addEventListener('click', async event => {
+    if (group && !group.querySelector('.is-active')) {
+      event.preventDefault();
+      await thongBao('Chọn kích thước', 'Vui lòng chọn size.');
+      sizes[0]?.focus();
+    }
+  });
   const kiemTra = async (show, force) => {
     const size = group?.querySelector('.is-active')?.textContent.trim() || '';
     const q = Math.max(1, parseInt(qtyInput.value, 10) || 1);
@@ -68,7 +75,8 @@
     if (form.dataset.auth !== '1') { location.href = form.dataset.loginUrl; return; }
     const size = group?.querySelector('.is-active')?.textContent.trim();
     if (group && !size) {
-      DragneelUI.flash('Vui lòng chọn kích thước trước khi thêm vào giỏ thuê.', 'error');
+      await thongBao('Chọn kích thước', 'Vui lòng chọn size.');
+      sizes[0]?.focus();
       group.classList.remove('shake'); void group.offsetWidth; group.classList.add('shake');
       return;
     }

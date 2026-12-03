@@ -1,0 +1,132 @@
+/* Trang Đặt đơn thuê + khối thanh toán QR. Dùng lại .cart-layout, .card, .field, .summary-list của site.css. */
+.order-steps{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 20px;padding:0;list-style:none;counter-reset:st}
+.order-steps li{counter-increment:st;display:flex;align-items:center;gap:10px;padding:8px 18px 8px 8px;border:1px solid var(--line);border-radius:999px;background:var(--paper,#fff);color:var(--mut);font-size:13px}
+.order-steps li::before{content:counter(st);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--sand);color:var(--ink);font-size:12px;font-weight:600}
+.order-steps li.done{color:var(--ink)}.order-steps li.done::before{content:"✓";background:var(--brown);color:var(--bg)}
+.order-steps li.now{border-color:var(--brown);color:var(--ink);box-shadow:0 10px 22px -16px var(--brown)}.order-steps li.now::before{background:var(--brown);color:var(--bg)}
+.step-title{font-size:20px;margin:26px 0 14px}.step-title:first-of-type{margin-top:0}.step-title small{font-size:13px;color:var(--mut);font-weight:400}
+.choice-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.choice{position:relative;cursor:pointer;display:block}
+.choice input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.choice>span{display:flex;flex-direction:column;gap:4px;height:100%;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--paper,#fff);transition:border-color .25s,box-shadow .3s,transform .3s}
+.choice small{color:var(--mut);font-size:12.5px}
+.choice:hover>span{transform:translateY(-2px);border-color:var(--brown)}
+.choice input:checked+span{border-color:var(--brown);box-shadow:0 0 0 3px color-mix(in srgb,var(--brown) 22%,transparent)}
+.choice input:focus-visible+span{outline:2px solid var(--brown);outline-offset:3px}
+[hidden]{display:none!important}
+.voucher-row{display:flex;gap:10px}.voucher-row input{flex:1;min-width:0;text-transform:uppercase}
+.voucher-msg{margin:8px 2px 0;font-size:13px;color:var(--mut)}.voucher-msg.ok{color:#2f7d4f}.voucher-msg.bad{color:#b3432f}
+.form-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;margin-top:24px}
+.order-lines{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:18px}
+.order-lines>li{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:start}
+.ol-img{width:64px;height:78px;border-radius:14px}
+.ol-body{display:flex;flex-direction:column;gap:3px;min-width:0}.ol-body small{color:var(--mut);font-size:12px}
+.ol-dates{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}
+.ol-dates label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut)}
+.ol-dates input{padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--paper,#fff);color:var(--ink);font:inherit;font-size:13px}
+.ol-dates input:focus{outline:0;border-color:var(--brown)}
+.ol-dates input:invalid{border-color:#b3432f}
+.ol-err{color:#b3432f!important}
+.ol-price{font-weight:600;white-space:nowrap}
+.alert.error{margin-bottom:16px}
+@media(max-width:700px){.choice-group{grid-template-columns:1fr}.voucher-row{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.choice>span{transition:none}}
+
+/* ===== Lựa chọn dạng thẻ: cách nhận + thanh toán ===== */
+.opt-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.opt{position:relative;display:block;cursor:pointer}
+.opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.opt-body{display:flex;align-items:center;gap:14px;height:100%;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--paper,#fff);transition:border-color .25s,box-shadow .3s,background .25s,transform .3s}
+.opt-ico,.brand-badge{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px}
+.opt-ico{background:var(--sand);color:var(--brown);transition:background .25s,color .25s}
+.opt-ico svg{width:22px;height:22px}
+.opt-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.opt-txt b{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.opt-txt small{color:var(--mut);font-size:12.5px}
+.opt-tag{padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--brown) 18%,transparent);color:var(--brown);font-size:10.5px;font-style:normal;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.opt-dot{display:grid;place-items:center;flex:none;width:20px;height:20px;border:1.5px solid var(--line);border-radius:50%;transition:border-color .25s,background .25s}
+.opt-dot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--bg);transform:scale(0);transition:transform .2s}
+.opt:hover .opt-body{border-color:var(--brown);transform:translateY(-1px)}
+.opt input:checked+.opt-body{border-color:var(--brown);background:color-mix(in srgb,var(--brown) 8%,var(--paper,#fff));box-shadow:0 0 0 3px color-mix(in srgb,var(--brown) 20%,transparent)}
+.opt input:checked+.opt-body .opt-ico{background:var(--brown);color:var(--bg)}
+.opt input:checked+.opt-body .opt-dot{border-color:var(--brown);background:var(--brown)}
+.opt input:checked+.opt-body .opt-dot::after{transform:scale(1)}
+.opt input:focus-visible+.opt-body{outline:2px solid var(--brown);outline-offset:3px}
+.brand-badge{color:#fff;font-size:15px;font-weight:700;letter-spacing:-.02em}
+.brand-badge.momo{background:#a50064;text-transform:lowercase;font-size:17px}
+.brand-badge.mb{background:#1d3f9b}
+.pay-channels{margin:2px 0 14px;padding:16px;border:1px solid var(--line);border-radius:20px;background:color-mix(in srgb,var(--sand) 45%,transparent);animation:payIn .3s ease}
+.pay-channels .opt-group{margin:0}
+.pay-sub{margin:0 0 12px;color:var(--mut);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase}
+.pay-note{display:flex;align-items:flex-start;gap:12px;margin:0 0 6px;padding:14px 16px;border:1px dashed var(--line);border-radius:16px;color:var(--mut);font-size:13px;line-height:1.55}
+.pay-note svg{flex:none;width:20px;height:20px;margin-top:1px;color:var(--brown)}
+.pay-note p{margin:0}.pay-note b{color:var(--ink);font-weight:600}
+@keyframes payIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media(max-width:700px){.opt-group{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.pay-channels{animation:none}.opt-body,.opt-ico,.opt-dot,.opt-dot::after{transition:none}.opt:hover .opt-body{transform:none}}
+
+/* ===== Thanh toán (partial _ThanhToan trong chi tiết đơn) ===== */
+.pay-card h2{margin-bottom:6px}
+.pay-chip{display:inline-block;font:500 12px/1.4 var(--sans,"Segoe UI",system-ui,sans-serif);margin-left:8px;padding:3px 12px;border-radius:999px;background:var(--sand);color:var(--ink);font-size:12px;vertical-align:middle}
+.pay-grid{display:grid;grid-template-columns:240px 1fr;gap:22px;align-items:start;margin:16px 0}
+.qr-box{display:grid;place-items:center;min-height:240px;padding:14px;border:1px dashed var(--line);border-radius:20px;background:var(--paper,#fff);text-align:center}
+.qr-box img{width:100%;border-radius:12px}
+.qr-box p{margin:0 0 6px;font-weight:600}.qr-box small{color:var(--mut)}
+.pay-clock{display:inline-block;margin:0 0 10px;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--brown) 16%,transparent);color:var(--ink);font-weight:600}
+.pay-rows{display:grid;gap:8px;margin:10px 0}
+.pay-row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:10px 14px;border-radius:14px;background:var(--paper,#fff);border:1px solid var(--line)}
+.pay-row b{color:var(--brown)}
+.pay-report{display:grid;gap:8px;margin:8px 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--paper,#fff)}
+.pay-report label{display:grid;gap:6px;font-size:13px;color:var(--mut)}
+.pay-report input{padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit}
+.pay-report input:focus{outline:0;border-color:var(--brown)}
+.pay-hist{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+.pay-hist li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:700px){.pay-grid{grid-template-columns:1fr}.qr-box{max-width:260px}}
+
+/* ===== Cửa hàng thanh toán dạng cửa sổ giữa màn hình ===== */
+.pay-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:14px 0;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--paper,#fff)}
+.pay-cta p{margin:0;flex:1 1 260px;color:var(--mut)}.pay-cta p b{color:var(--ink)}
+.pay-modal{border:0;padding:0;margin:auto;max-width:none;max-height:none;overflow:visible;background:transparent;color:inherit}
+.pay-modal::backdrop{background:rgba(24,17,13,.6);backdrop-filter:blur(4px)}
+.pay-modal[open]{animation:pmIn .32s cubic-bezier(.2,.7,.2,1)}
+.pm-box{position:relative;width:min(440px,calc(100vw - 28px));max-height:calc(100vh - 36px);overflow:auto;padding:28px 26px 24px;border:1px solid var(--line);border-radius:26px;background:var(--bg,#faf8f5);color:var(--ink);box-shadow:0 40px 80px -30px rgba(0,0,0,.7);text-align:center}
+.pm-close{position:absolute;top:12px;right:14px;display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--mut);font-size:20px;line-height:1;cursor:pointer;transition:background .2s,color .2s}
+.pm-close:hover{background:var(--sand);color:var(--ink)}
+.pm-head h3{margin:8px 0 10px;font:400 26px/1.2 var(--serif,Georgia,serif)}
+.pm-chip{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--sand);color:var(--brown);font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.pm-head .pay-clock{margin:0 0 14px}
+.pm-qr{display:grid;place-items:center;width:min(240px,100%);aspect-ratio:1;margin:0 auto 14px;padding:12px;border:1px dashed var(--line);border-radius:20px;background:var(--paper,#fff)}
+.pm-qr img{width:100%;height:100%;object-fit:contain;border-radius:10px;background:#fff}
+.pm-qr p{margin:0 0 6px;font-weight:600}.pm-qr small{color:var(--mut);font-size:12px}
+.pm-copy{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;margin-bottom:10px;padding:10px 14px;border-radius:14px;background:var(--sand)}
+.pm-copy span{flex-basis:100%;color:var(--mut);font-size:12px}.pm-copy b{letter-spacing:.04em}
+.pm-total{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px;padding:10px 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pm-total span{color:var(--mut)}.pm-total b{font-size:18px;color:var(--brown)}
+.pm-note{margin:0 0 12px;color:var(--mut);font-size:12.5px}.pm-note b{color:var(--ink)}
+.pm-box .pay-report{margin:0 0 10px;text-align:left}
+.pm-box .pay-report .btn{width:100%}
+.pay-report label{display:grid;gap:6px}
+.pay-report-title{color:var(--ink);font-size:14px}.pay-report-title b{margin-left:6px;color:var(--brown)}
+.pay-report-hint{color:var(--mut);font-size:12px}
+.pm-box .pay-chip{margin:0 0 8px}
+@keyframes pmIn{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@media(prefers-reduced-motion:reduce){.pay-modal[open]{animation:none}}
+
+/* Trang thanh toán chỉ có cửa sổ: chừa nền trống */
+.pay-stage{min-height:60vh}
+
+.pay-report.is-locked{opacity:.62}.pay-report.is-locked input,.pay-report.is-locked .btn{cursor:not-allowed}
+
+/* Cửa sổ MB/SePay: chỉ có mã QR + thông tin chuyển khoản */
+.pm-info{margin:0 0 10px;padding:6px 14px;border-radius:14px;background:var(--sand);text-align:left}
+.pm-info>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pm-info>div:last-child{border-bottom:0}
+.pm-info dt{color:var(--mut);font-size:12.5px}.pm-info dd{margin:0;display:flex;align-items:center;gap:8px;font-size:14px}
+.pm-info dd b{color:var(--brown);letter-spacing:.03em}
+.pm-wait{margin:0 0 14px;color:var(--mut);font-size:13px}
+.pm-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pm-actions .btn{min-width:130px;text-align:center;text-decoration:none}
+
+.pm-qr.pm-qr-img{width:min(300px,100%);aspect-ratio:auto;padding:8px;background:#fff}
+.pm-qr.pm-qr-img img{height:auto;max-height:300px}

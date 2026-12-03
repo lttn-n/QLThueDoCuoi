@@ -171,7 +171,7 @@
   forms.forEach(f => {
     f.noValidate = true;
     const fields = () => [...f.elements].filter(el => el.willValidate && el.type !== 'hidden');
-    f.addEventListener('focusout', e => { const el = e.target; if (el.willValidate && !el.dataset.match && el.value !== '') showErr(el, fieldMsg(el)); });
+    // Lỗi chỉ hiện khi bấm nút gửi (không báo khi vừa rời ô nhập).
     f.addEventListener('input', e => { const el = e.target; if (el.willValidate && !el.dataset.match && el.classList.contains('input-validation-error')) showErr(el, fieldMsg(el)); });
     f.addEventListener('change', e => { const el = e.target; if (el.type === 'checkbox' && el.classList.contains('input-validation-error')) showErr(el, fieldMsg(el)); });
     f.addEventListener('submit', e => { unlockAll(); if (!window.DragneelForm.validate(f)) e.preventDefault(); });

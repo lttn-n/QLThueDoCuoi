@@ -32,19 +32,31 @@
       : `Chưa chọn ngày · tạm tính theo gói ${goi} ngày`;
     const sel = line.querySelector('[data-v-sizeselect]');
     line.querySelector('[data-v-size]').textContent = sel.options[sel.selectedIndex]?.text || '';
-    return { q, thue, coc: coc * q };
+    return { q, thue, coc: coc * q, ok: days != null && days > 0 && !line.hasAttribute('data-ngung') };
   };
 
   const dirty = () => [...form.querySelectorAll('[data-line] input:not([type=hidden]), [data-line] select')].some(el =>
     el.tagName === 'SELECT' ? [...el.options].some(o => o.selected !== o.defaultSelected) : el.value !== el.defaultValue);
 
   const refresh = () => {
-    let q = 0, thue = 0, coc = 0;
-    lines.forEach(l => { const r = calc(l); q += r.q; thue += r.thue; coc += r.coc; });
+    let q = 0, thue = 0, coc = 0, n = 0, loi = false; const ids = [];
+    lines.forEach(l => {
+      const r = calc(l);
+      if (!l.querySelector('[data-pick]').checked) return;   // chỉ tính các món đã tích
+      n++; q += r.q; thue += r.thue; coc += r.coc; loi = loi || !r.ok;
+      ids.push(l.querySelector('[data-pick]').value);
+    });
     const set = (sel, v) => document.querySelectorAll(sel).forEach(e => e.textContent = v);
     set('[data-sum-count]', q); set('[data-sum-thue]', money(thue)); set('[data-sum-coc]', money(coc)); set('[data-sum-total]', money(thue + coc));
+    document.querySelectorAll('[data-sum-empty]').forEach(e => e.hidden = n > 0);
+    document.querySelectorAll('[data-sum-body]').forEach(e => e.hidden = n === 0);
     bar.hidden = !dirty();
-    document.querySelectorAll('[data-checkout]').forEach(a => a.classList.toggle('is-disabled', !bar.hidden));
+    document.querySelectorAll('[data-checkout]').forEach(a => {
+      a.dataset.pickCount = n; a.dataset.bad = loi ? '1' : '';
+      a.href = n ? a.dataset.href + '?' + ids.map(id => 'chon=' + id).join('&') : '#';
+      a.classList.toggle('is-disabled', !bar.hidden || n === 0 || loi);
+      a.setAttribute('aria-disabled', String(a.classList.contains('is-disabled')));
+    });
   };
 
   form.addEventListener('input', refresh);
@@ -68,13 +80,23 @@
       : `${on.length} sản phẩm đã chọn sẽ bị xóa khỏi giỏ thuê. Bạn có chắc không?`;
     pickAll.checked = on.length === picks.length; pickAll.indeterminate = on.length > 0 && on.length < picks.length;
     picks.forEach(p => p.closest('.cart-line').classList.toggle('picked', p.checked));
+    refresh();
   };
   picks.forEach(p => p.addEventListener('change', syncPick));
+  // Bấm vào bất kỳ chỗ nào trên khung sản phẩm (trừ nút/ô nhập/liên kết) cũng tích chọn.
+  form.querySelectorAll('.cart-line').forEach(line => line.addEventListener('click', e => {
+    if (e.target.closest('a, button, input, select, textarea, label, .qty, .cart-edit, .cart-actions')) return;
+    const p = line.querySelector('[data-pick]'); if (!p) return;
+    p.checked = !p.checked; p.dispatchEvent(new Event('change', { bubbles: true }));
+  }));
   pickAll.addEventListener('change', () => { picks.forEach(p => p.checked = pickAll.checked); syncPick(); });
   syncPick();
   form.querySelector('[data-reset]')?.addEventListener('click', () => { form.reset(); setTimeout(() => { refresh(); syncPick(); }, 0); });
   document.querySelectorAll('[data-checkout]').forEach(a => a.addEventListener('click', e => {
-    if (!bar.hidden) { e.preventDefault(); window.DragneelUI?.flash('Bạn cần lưu thay đổi giỏ thuê trước khi đặt thuê.', 'error'); }
+    const msg = !bar.hidden ? 'Bạn cần lưu thay đổi giỏ thuê trước khi đặt thuê.'
+      : a.dataset.pickCount === '0' ? 'Hãy tích chọn ít nhất một sản phẩm để đặt thuê.'
+      : a.dataset.bad ? 'Sản phẩm đã tích cần có ngày nhận/trả hợp lệ (hoặc đã ngừng cho thuê, hãy bỏ chọn).' : '';
+    if (msg) { e.preventDefault(); window.DragneelUI?.flash(msg, 'error'); }
   }));
   refresh();
 })();

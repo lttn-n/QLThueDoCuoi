@@ -1,13 +1,14 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Data.SqlClient;
 using QLThueDoCuoi.Repositories;
 using QLThueDoCuoi.Services;
 using QLThueDoCuoi.ViewModels;
 
 namespace QLThueDoCuoi.Controllers;
 
-public class GioThueController(GioThueRepository gioThue, IGioThueService dichVu, ILogger<GioThueController> log) : Controller
+public class GioThueController(DatDonService datDon, ChiNhanhRepository chiNhanh, IGioThueService dichVu, ILogger<GioThueController> log, IWebHostEnvironment env) : Controller
 {
     const string LoiHeThong = "Hệ thống tạm thời chưa xử lý được giỏ thuê. Bạn vui lòng thử lại sau ít phút.";
 
@@ -19,7 +20,68 @@ public class GioThueController(GioThueRepository gioThue, IGioThueService dichVu
 
     [HttpGet]
     [Authorize(Roles = "KHACHHANG")]
-    public IActionResult Checkout() => View();
+    public Task<IActionResult> Checkout(int[] chon) =>
+        TrangDat(new DatDonInput { Chon = (chon ?? Array.Empty<int>()).Distinct().ToList() }); // không tự điền thông tin nhận: khách nhập tay
+
+    private async Task<IActionResult> TrangDat(DatDonInput vao)
+    {
+        var gio = await dichVu.LayAsync(MaHienTai());
+        if (vao.Chon.Count == 0)
+        {
+            TempData["ThongBaoLoi"] = "Hãy tích chọn ít nhất một sản phẩm trong giỏ để đặt thuê.";
+            return RedirectToAction(nameof(Index));
+        }
+        gio.Dong.RemoveAll(d => !vao.Chon.Contains(d.MaChiTiet));   // chỉ đặt các món đã tích
+        if (gio.Rong || gio.CoDongKhongHopLe)
+        {
+            TempData["ThongBaoLoi"] = "Vui lòng kiểm tra sản phẩm và ngày thuê của các món đã chọn.";
+            return RedirectToAction(nameof(Index));
+        }
+        vao.PhienBan = DatDonInput.DauGio(gio.Dong);
+        ModelState.Remove(nameof(vao.PhienBan));
+        ViewBag.Gio = gio;
+        ViewBag.ChiNhanh = await chiNhanh.DanhSach();
+        return View("Checkout", vao);
+    }
+
+    // Đổi lỗi SQL thành thông báo dễ hiểu. Môi trường Development kèm chi tiết kỹ thuật để dò lỗi.
+    string MoTaLoiSql(SqlException ex)
+    {
+        var tb = ex.Number switch
+        {
+            51000 => "Kho đang xử lý đơn khác. Bạn vui lòng bấm đặt thuê lại sau vài giây.",
+            1205 => "Nhiều người đặt cùng lúc nên hệ thống chưa xử lý được. Vui lòng bấm đặt thuê lại.",
+            -2 => "Hệ thống phản hồi chậm. Hãy kiểm tra mục Đơn thuê của tôi trước khi thử lại.",
+            207 or 208 => "Cơ sở dữ liệu chưa cập nhật đủ cho tính năng đặt đơn. Vui lòng liên hệ quản trị viên.",
+            547 => "Thông tin đơn chưa khớp quy định của hệ thống. Bạn kiểm tra lại cách nhận, ngày thuê và thanh toán.",
+            _ => "Chưa thể xác nhận kết quả. Kiểm tra Đơn thuê của tôi trước khi thử lại."
+        };
+        return env.IsDevelopment() ? $"{tb} [SQL {ex.Number}: {ex.Message}]" : tb;
+    }
+
+    [HttpPost, Authorize(Roles = "KHACHHANG")]
+    public async Task<IActionResult> Checkout(DatDonInput vao, CancellationToken ct)
+    {
+        if (ModelState.IsValid)
+        {
+            try
+            {
+                var id = await datDon.TaoAsync(MaHienTai(), vao, ct);
+                TempData["ThongBao"] = $"Đã đặt đơn #{id}. Bạn có thể theo dõi thanh toán tại đây.";
+                // Chuyển khoản (MoMo hoặc MB/SePay): sang trang trống chỉ có cửa sổ mã QR. Tiền mặt: xem chi tiết đơn như cũ.
+                if (vao.PhuongThucThanhToan == "CHUYENKHOAN") return RedirectToAction("ThanhToan", "DonThue", new { id });
+                return RedirectToAction("Details", "DonThue", new { id }, "thanh-toan");
+            }
+            catch (InvalidOperationException ex) { ModelState.AddModelError("", ex.Message); }
+            catch (SqlException ex)
+            {
+                // Ghi đủ mã lỗi SQL để biết nguyên nhân thật, thay vì chỉ báo chung chung.
+                log.LogError(ex, "Không thể đặt đơn thuê (SQL {Number}, state {State})", ex.Number, ex.State);
+                ModelState.AddModelError("", MoTaLoiSql(ex));
+            }
+        }
+        return await TrangDat(vao);
+    }
 
     [HttpPost]
     [Authorize(Roles = "KHACHHANG")]
@@ -31,10 +93,16 @@ public class GioThueController(GioThueRepository gioThue, IGioThueService dichVu
             if (!kq.ThanhCong) return BadRequest(new { loi = kq.Loi });
             return Json(new { total = kq.Tong, ten = kq.Ten });
         }
+        catch (SqlException ex)
+        {
+            log.LogError(ex, "Không thêm được vào giỏ thuê (SQL {Number}, state {State})", ex.Number, ex.State);
+            return StatusCode(500, new { loi = LoiHeThong + $" [SQL {ex.Number}: {ex.Message}]" }); // TẠM THỜI để dò lỗi
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log.LogError(ex, "Không thêm được vào giỏ thuê");
-            return StatusCode(500, new { loi = LoiHeThong });
+            // TẠM THỜI để dò lỗi trên host: hiện loại lỗi + nội dung. Dò xong thì xóa phần sau LoiHeThong.
+            return StatusCode(500, new { loi = LoiHeThong + $" [{ex.GetType().Name}: {ex.Message}]" });
         }
     }
 
@@ -105,5 +173,21 @@ public class GioThueController(GioThueRepository gioThue, IGioThueService dichVu
             TempData["ThongBaoLoi"] = LoiHeThong;
         }
         return RedirectToAction(nameof(Index));
+    }
+
+    // Kiểm tra mã ưu đãi (AJAX) theo ngày thuê đang chọn trên form đặt đơn.
+    [HttpPost, Authorize(Roles = "KHACHHANG")]
+    public async Task<IActionResult> KiemTraMa(DatDonInput vao)
+    {
+        try
+        {
+            var (hopLe, giam, thue, tb) = await datDon.KiemTraMaAsync(MaHienTai(), vao);
+            return Json(new { hopLe, soTienGiam = giam, tienThue = thue, thongBao = tb });
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogError(ex, "Không kiểm tra được mã ưu đãi");
+            return StatusCode(500, new { hopLe = false, soTienGiam = 0, thongBao = "Chưa kiểm tra được mã lúc này, vui lòng thử lại." });
+        }
     }
 }

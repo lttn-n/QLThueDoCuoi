@@ -41,7 +41,7 @@ else
 @for (var i = 0; i < Model.Dong.Count; i++)
 {
     var d = Model.Dong[i];
-    <div class="cart-line" data-line data-max="@d.SoNgayToiDa" data-gia="@d.GiaGoi.ToString(iv)" data-goi="@d.SoNgayGoi" data-them="@d.GiaNgayThem.ToString(iv)" data-coc="@d.TienCoc.ToString(iv)">
+    <div class="cart-line" data-line data-max="@d.SoNgayToiDa" data-gia="@d.GiaGoi.ToString(iv)" data-goi="@d.SoNgayGoi" data-them="@d.GiaNgayThem.ToString(iv)" data-coc="@d.TienCoc.ToString(iv)" @(d.NgungThue ? "data-ngung" : "")>
     <input type="hidden" name="dong[@i].MaChiTiet" value="@d.MaChiTiet" />
     <label class="cart-pick"><input type="checkbox" name="chon" value="@d.MaChiTiet" data-pick aria-label="Chọn “@d.Ten” để xóa" /><span class="cart-pick-box" aria-hidden="true"></span></label>
     <a class="cart-thumb ph" href="@Url.Action("Details", "SanPham", new { area = "", id = d.MaSanPham })">@if (!string.IsNullOrEmpty(d.Anh)) { <img src="@Url.Content("~" + d.Anh)" alt="@d.Ten" loading="lazy" onerror="this.remove()" /> }</a>
@@ -74,22 +74,18 @@ else
 </form>
 <div class="card">
 <h2>Tóm tắt đơn thuê</h2>
+<p class="cart-sum-empty" data-sum-empty>Tích chọn sản phẩm bạn muốn đặt để xem tóm tắt đơn thuê. Những món không tích sẽ vẫn ở lại giỏ.</p>
+<div data-sum-body hidden>
 <div class="summary-list">
-<div><span>Tiền thuê (<span data-sum-count>@Model.TongSoLuong</span> sản phẩm)</span><b data-sum-thue>@Tien(Model.TongThue)</b></div>
+<div><span>Tiền thuê (<span data-sum-count>0</span> sản phẩm)</span><b data-sum-thue>0₫</b></div>
 <div><span>Phí giao nhận</span><b>Chọn khi đặt thuê</b></div>
-<div><span>Tiền cọc</span><b data-sum-coc>@Tien(Model.TongCoc)</b></div>
-<div class="total"><span>Tổng ban đầu</span><span data-sum-total>@Tien(Model.TongBanDau)</span></div>
+<div><span>Tiền cọc</span><b data-sum-coc>0₫</b></div>
+<div class="total"><span>Tổng ban đầu</span><span data-sum-total>0₫</span></div>
 </div>
-<small>Tiền cọc được theo dõi và hoàn riêng theo tình trạng đồ. Cần chọn ngày nhận/trả cho mọi sản phẩm trước khi đặt thuê.</small>
+<small>Tiền cọc được theo dõi và hoàn riêng theo tình trạng đồ khi bạn trả đúng hẹn, nguyên vẹn. Có thể phát sinh phí vệ sinh, sửa đồ, trả trễ hạn hoặc đền bù hư hỏng theo quy định của cửa hàng. Cần chọn ngày nhận/trả cho mọi sản phẩm đã tích trước khi đặt thuê.</small>
+</div>
 <div class="form-actions">
-@if (Model.CoDongKhongHopLe)
-{
-<button type="button" class="btn primary" disabled aria-disabled="true">Tiến hành đặt thuê →</button>
-}
-else
-{
-<a class="btn primary" href="@Url.Action("Checkout", "GioThue", new { area = "" })" data-checkout>Tiến hành đặt thuê →</a>
-}
+<a class="btn primary is-disabled" href="#" aria-disabled="true" data-checkout data-href="@Url.Action("Checkout", "GioThue", new { area = "" })">Tiến hành đặt thuê →</a>
 </div>
 </div>
 </div>

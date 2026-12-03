@@ -1,0 +1,16 @@
+@model Dictionary<string,object?>
+@{
+    ViewBag.Title = "Thanh toán đơn #" + Model["MaDonThue"];
+    var kenh = Convert.ToString(Model.GetValueOrDefault("KenhThanhToan"));
+}
+@* Trang trống chỉ chứa cửa sổ thanh toán giữa màn hình. MB qua SePay dùng biên lai trắng riêng (_SepayBienLai). Sau này gắn VNPay: thêm nhánh mới ở đây. *@
+<div class="pay-stage" aria-hidden="true"></div>
+@if (kenh == "SEPAY")
+{
+    <partial name="_SepayBienLai" model="Model" view-data="ViewData" />
+}
+else
+{
+    ViewData["ChiPopup"] = true;
+    <partial name="_ThanhToan" model="Model" view-data="ViewData" />
+}

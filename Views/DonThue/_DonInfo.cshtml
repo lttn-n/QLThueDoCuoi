@@ -1,0 +1,62 @@
+@model QLThueDoCuoi.ViewModels.DonView
+@using QLThueDoCuoi.ViewModels
+@{
+    var d = Model;
+    string F(object? v) => v is DateTime t ? t.ToString("dd/MM/yyyy") : Convert.ToString(v) ?? "";
+    var ngayDat = Convert.ToDateTime(d.Don["NgayDat"]).AddHours(7).ToString("dd/MM/yyyy HH:mm");
+    var thanhToan = d.S("PhuongThucThanhToan") == "TIENMAT" ? "Tiền mặt tại cửa hàng" : "Chuyển khoản" + (d.S("KenhThanhToan") is "MB" or "SEPAY" ? " MB Bank" : d.S("KenhThanhToan") == "MOMO" ? " MoMo" : "");
+}
+<div class="dt-info">
+    <header class="dt-info-head">
+        <div><small>Mã đơn thuê</small><b>#@d.Id</b><span class="dt-sub">Đặt lúc @ngayDat</span></div>
+        <span class="dt-chip @DonFmt.Tone(d.TrangThai)">@DonFmt.Trang(d.TrangThai)</span>
+    </header>
+
+    <section class="dt-block">
+        <h4>Thông tin nhận hàng</h4>
+        <dl class="dt-kv">
+            <div><dt>Người đặt</dt><dd>@d.S("TenNguoiNhan")</dd></div>
+            <div><dt>Số điện thoại</dt><dd>@d.S("SoDienThoaiNhan")</dd></div>
+            <div><dt>Hình thức nhận</dt><dd>@(d.GiaoTanNoi ? "Giao tận nơi" : "Nhận tại cửa hàng")</dd></div>
+            @if (d.GiaoTanNoi)
+            {
+                <div><dt>Địa chỉ nhận</dt><dd>@d.S("DiaChiNhan")</dd></div>
+            }
+            else
+            {
+                <div><dt>Địa chỉ nhận</dt><dd><b>@d.S("TenChiNhanh")</b>@if (d.S("DiaChiChiNhanh") != "") { <br /><span>@d.S("DiaChiChiNhanh")</span> }</dd></div>
+            }
+            <div><dt>Thanh toán</dt><dd>@thanhToan</dd></div>
+        </dl>
+    </section>
+
+    <section class="dt-block">
+        <h4>Sản phẩm đã đặt <small>(@d.TongSoLuong món)</small></h4>
+        <ul class="dt-items">
+            @foreach (var i in d.Items)
+            {
+                var anh = Convert.ToString(i.GetValueOrDefault("DuongDanAnh"));
+                <li>
+                    <span class="dt-thumb">@if (!string.IsNullOrEmpty(anh)) { <img src="@Url.Content("~" + anh)" alt="" loading="lazy" onerror="this.remove()" /> }</span>
+                    <div class="dt-item-main">
+                        <b>@Convert.ToString(i["TenSanPhamKhiThue"])</b>
+                        <span>Size @Convert.ToString(i["KichThuocKhiThue"]) · @Convert.ToString(i["MauSacKhiThue"]) · Số lượng: <b>@Convert.ToString(i["SoLuong"])</b></span>
+                        <span>@F(i["NgayNhan"]) → @F(i["NgayTraDuKien"])</span>
+                    </div>
+                    <strong class="dt-item-price">@DonFmt.Money(i["TienThue"])</strong>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="dt-block">
+        <h4>Tổng quan đơn hàng</h4>
+        <dl class="dt-sum">
+            <div><dt>Tiền thuê</dt><dd>@DonFmt.Money(d.TienThue)</dd></div>
+            @if (d.Phi > 0) { <div><dt>Phí giao nhận</dt><dd>@DonFmt.Money(d.Phi)</dd></div> }
+            @if (d.Giam > 0) { <div><dt>Ưu đãi</dt><dd>− @DonFmt.Money(d.Giam)</dd></div> }
+            <div class="dt-total"><dt>Tổng tiền thuê</dt><dd>@DonFmt.Money(d.TongThue)</dd></div>
+            <div><dt>Tiền cọc</dt><dd>@DonFmt.Money(d.TienCoc) <span class="dt-chip @(d.DaDatCoc ? "green" : "amber")">@(d.DaDatCoc ? "Đã đặt cọc" : "Chưa đặt cọc")</span></dd></div>
+        </dl>
+    </section>
+</div>
