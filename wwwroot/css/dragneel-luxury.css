@@ -3792,3 +3792,38 @@ body.on-somee .sp-overlay {
     padding-bottom: 92px !important;
     overflow-y: auto !important;
 }
+
+
+/* Thanh đầu danh sách chuông: Đánh dấu đã đọc tất cả */
+.lux-bell-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    border-bottom: 1px solid rgba(201, 166, 122, 0.25);
+    color: var(--lux-gold-dark);
+}
+
+html[data-theme="dark"] .lux-bell-head {
+    color: #dfc088;
+}
+
+.lux-bell-markall {
+    background: rgba(201, 166, 122, 0.16);
+    border: 1px solid rgba(201, 166, 122, 0.45);
+    color: inherit;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.lux-bell-markall:hover {
+    background: linear-gradient(135deg, #c9a66b, #8f6c45);
+    color: #fff;
+    border-color: transparent;
+}

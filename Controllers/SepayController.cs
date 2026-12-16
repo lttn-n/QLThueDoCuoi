@@ -83,15 +83,67 @@ public class SepayController(IConfiguration config, KhoTrangPhucService kho, ILo
         });
         if (inserted > 0)
         {
-            var donRows = await db.Query("SELECT MaTaiKhoan, TenNguoiNhan FROM dbo.DonThue WHERE MaDonThue = @id", ("@id", id));
+            var donRows = await db.Query("""
+                SELECT d.MaTaiKhoan, d.TenNguoiNhan, d.SoDienThoaiNhan, tk.Email,
+                       COALESCE(cn.TenChiNhanh, d.DiaChiNhan) AS NoiNhan
+                FROM dbo.DonThue d
+                JOIN dbo.TaiKhoan tk ON tk.MaTaiKhoan = d.MaTaiKhoan
+                LEFT JOIN dbo.ChiNhanh cn ON cn.MaChiNhanh = d.MaChiNhanhNhan
+                WHERE d.MaDonThue = @id
+                """, ("@id", id));
+            var items = await db.Query("""
+                SELECT TenSanPhamKhiThue, SoLuong, NgayNhan, NgayTraDuKien, TienThue
+                FROM dbo.ChiTietDonThue
+                WHERE MaDonThue = @id
+                """, ("@id", id));
             if (donRows.Count == 1)
             {
+                var d = donRows[0];
+                var vn = CultureInfo.GetCultureInfo("vi-VN");
+                var gioVn = DateTime.UtcNow.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss");
+                var tongThue = items.Sum(x => Convert.ToDecimal(x["TienThue"]));
+                var dsDo = new StringBuilder();
+                foreach (var it in items)
+                {
+                    var nn = Convert.ToDateTime(it["NgayNhan"]).ToString("dd/MM/yyyy");
+                    var nt = Convert.ToDateTime(it["NgayTraDuKien"]).ToString("dd/MM/yyyy");
+                    dsDo.AppendLine($"• {it["TenSanPhamKhiThue"]} × {it["SoLuong"]} · {nn} – {nt} · {Convert.ToDecimal(it["TienThue"]).ToString("N0", vn)} đ");
+                }
+
+                var noiDungKhach = $"""
+                    Đơn thuê #{id} · Giao dịch SePay #{payment.Id}
+                    Người nhận: {d["TenNguoiNhan"]}
+                    Nơi nhận: {d["NoiNhan"]}
+                    Phương thức: Chuyển khoản VietQR qua MB Bank
+                    Ghi nhận lúc {gioVn} (giờ Việt Nam)
+                    Tiền cọc đã nhận: {payment.TransferAmount.ToString("N0", vn)} đ
+                    Tiền thuê còn lại: {tongThue.ToString("N0", vn)} đ
+
+                    Trang phục đã đặt:
+                    {dsDo}
+                    """;
                 await emailSvc.GuiChoTaiKhoanAsync(
-                    Convert.ToInt32(donRows[0]["MaTaiKhoan"]),
+                    Convert.ToInt32(d["MaTaiKhoan"]),
                     "THANH_TOAN_COC",
-                    $"[Dragneel] Thanh toán cọc đơn #{id} thành công",
-                    $"Xin chào {donRows[0]["TenNguoiNhan"]},\nDragneel đã nhận được khoản thanh toán cọc {payment.TransferAmount:N0} đ cho đơn thuê #{id} (Mã giao dịch: SEPAY:{payment.Id}).\nCảm ơn bạn đã đặt cọc giữ đơn!",
+                    $"Dragneel Wedding · Đã nhận tiền cọc đơn #{id}",
+                    noiDungKhach,
                     maDonThue: id);
+
+                var noiDungAdmin = $"""
+                    Đơn #{id} vừa đặt cọc thành công
+                    Khách: {d["TenNguoiNhan"]} · SĐT {d["SoDienThoaiNhan"]}
+                    Email tài khoản: {d["Email"]}
+                    Nơi nhận: {d["NoiNhan"]}
+                    Tiền cọc đã nhận: {payment.TransferAmount.ToString("N0", vn)} đ
+                    Ghi nhận lúc {gioVn} (giờ Việt Nam) · Giao dịch SePay #{payment.Id}
+
+                    Trang phục đã đặt:
+                    {dsDo}
+                    Vào trang quản trị để xác nhận đơn.
+                    """;
+                await emailSvc.GuiChoAdminAsync(
+                    $"Dragneel Admin · Đơn #{id} đã đặt cọc {payment.TransferAmount.ToString("N0", vn)} đ",
+                    noiDungAdmin);
             }
         }
         return Ok(new { success=true });

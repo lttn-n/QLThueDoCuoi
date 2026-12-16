@@ -164,7 +164,10 @@
             const unreadCount = allItems.filter(i => !readSet.has(Number(i.id))).length;
             countEl.textContent = unreadCount;
             countEl.hidden = unreadCount === 0;
-            listEl.innerHTML = allItems.map(i => {
+            const headHtml = unreadCount > 0
+                ? `<div class="lux-bell-head"><span>Thông báo (${unreadCount} chưa đọc)</span><button type="button" class="lux-bell-markall" data-bell-mark-all>✓ Đánh dấu tất cả</button></div>`
+                : `<div class="lux-bell-head"><span>Tất cả đã đọc</span></div>`;
+            listEl.innerHTML = headHtml + allItems.map(i => {
                 const isRead = readSet.has(Number(i.id));
                 return `
                     <a class="lux-bell-item ${isRead ? 'is-read' : 'is-unread'}" data-bell-id="${i.id}" href="${i.maDon ? '/DonThue/Details/' + i.maDon : '/LichHen'}">
@@ -182,6 +185,15 @@
             .catch(() => {});
 
         listEl.addEventListener('click', e => {
+            if (e.target.closest('[data-bell-mark-all]')) {
+                e.preventDefault();
+                e.stopPropagation();
+                const readSet = getReadSet();
+                allItems.forEach(i => readSet.add(Number(i.id)));
+                saveReadSet(readSet);
+                renderBell();
+                return;
+            }
             const item = e.target.closest('[data-bell-id]');
             if (!item) return;
             const id = Number(item.dataset.bellId);

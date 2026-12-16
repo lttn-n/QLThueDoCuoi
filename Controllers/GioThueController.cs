@@ -73,6 +73,9 @@ public class GioThueController(DatDonService datDon, ChiNhanhRepository chiNhanh
                     $"[Dragneel] Đã tiếp nhận đơn thuê #{id}",
                     $"Xin chào {vao.TenNguoiNhan},\nCảm ơn bạn đã đặt thuê trang phục tại Dragneel (Đơn #{id}). Bạn có thể theo dõi trạng thái duyệt đơn, thanh toán và lộ trình vận chuyển ngay trong mục Đơn thuê của tôi.",
                     maDonThue: id);
+                await emailSvc.GuiChoAdminAsync(
+                    $"Dragneel Admin · Đơn thuê mới #{id} chờ duyệt",
+                    $"Khách hàng: {vao.TenNguoiNhan} · SĐT: {vao.SoDienThoaiNhan}\nHình thức nhận: {(vao.HinhThucNhan == "GIAOHANG" ? "Giao tận nơi - " + vao.DiaChiNhan : "Nhận tại cửa hàng")}\nPhương thức thanh toán: {vao.PhuongThucThanhToan}\nVào trang quản trị (Nhân viên / Admin) để duyệt đơn #{id}.");
                 TempData["ThongBao"] = $"Đã đặt đơn #{id}. Bạn có thể theo dõi thanh toán tại đây.";
                 // Chuyển khoản (MoMo hoặc MB/SePay): sang trang trống chỉ có cửa sổ mã QR. Tiền mặt: xem chi tiết đơn như cũ.
                 if (vao.PhuongThucThanhToan == "CHUYENKHOAN") return RedirectToAction("ThanhToan", "DonThue", new { id });
