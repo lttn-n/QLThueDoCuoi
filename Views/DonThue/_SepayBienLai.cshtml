@@ -12,9 +12,13 @@
     var amount = daCoc ? da : Math.Max(0m,coc - da);
     string Vnd(decimal n) => n.ToString("N0",CultureInfo.GetCultureInfo("vi-VN"));
     var qrCau = CauHinh["Sepay:QrImage"];
-    var qr = Url.Content(string.IsNullOrWhiteSpace(qrCau) ? "~/images/thanh-toan/sepay-mb.png" : qrCau);
+    var qrFallback = Url.Content(string.IsNullOrWhiteSpace(qrCau) ? "~/images/thanh-toan/sepay-mb.png" : qrCau);
     var reference = "DSCOC" + maDon;
     var account = CauHinh["Sepay:AccountNumber"];
+    var amountInt = Math.Round(amount, 0, MidpointRounding.AwayFromZero);
+    var qr = !string.IsNullOrWhiteSpace(account)
+        ? $"https://qr.sepay.vn/img?acc={Uri.EscapeDataString(account)}&bank=MBBank&amount={amountInt.ToString(CultureInfo.InvariantCulture)}&des={Uri.EscapeDataString(reference)}"
+        : qrFallback;
     var ttl = int.TryParse(CauHinh["Sepay:HetHanGiay"],out var t) && t > 0 ? t : 900;
     var ordered = Convert.ToDateTime(Model["NgayDat"]).AddHours(7).ToString("dd/MM/yyyy HH:mm:ss");
     var first = cocOk.FirstOrDefault();
@@ -40,10 +44,10 @@
         <div class="sp-frame">
             <i></i><i></i><i></i><i></i>
             <div class="sp-brand">MB <span>Bank</span></div>
-            <img src="@qr" alt="Mã QR MB Bank qua SePay" />
+            <img src="@qr" alt="Mã QR MB Bank qua SePay" onerror="this.onerror=null;this.src='@qrFallback';" />
             <div class="sp-scan">Scan to Pay</div>
         </div>
-        <p class="sp-hint">Mã QR chưa kèm số tiền: hãy nhập <b>đúng số tiền</b> và <b>nội dung chuyển khoản</b> bên dưới.</p>
+        <p class="sp-hint">Quét mã QR bằng app ngân hàng để <b>tự động điền sẵn số tiền</b> và <b>nội dung chuyển khoản</b>.</p>
         <dl class="sp-info">
             <div><dt>Mã tra cứu:</dt><dd class="sp-lookup">@reference</dd></div>
             <div><dt>Ngân hàng:</dt><dd>MB BANK</dd></div>
