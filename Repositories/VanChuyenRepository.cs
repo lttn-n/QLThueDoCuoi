@@ -11,7 +11,7 @@ public sealed class VanChuyenRepository(NhanVienDb db)
                    AND NOT EXISTS (SELECT 1 FROM dbo.VanChuyenDon v WHERE v.MaDonThue = o.MaDonThue AND v.LoaiNhiemVu = 'GIAO_HANG' AND v.TrangThai = 'DANG_THUC_HIEN')) AS ChoGiao,
                 (SELECT COUNT(*) FROM dbo.VanChuyenDon WHERE TrangThai = 'DANG_THUC_HIEN') AS DangThucHien,
                 (SELECT COUNT(*) FROM dbo.DonThue o
-                 WHERE o.TrangThai = 'DANG_THUE'
+                 WHERE o.TrangThai = 'DANG_THUE' AND o.HinhThucNhan = 'GIAOHANG'
                    AND NOT EXISTS (SELECT 1 FROM dbo.VanChuyenDon v WHERE v.MaDonThue = o.MaDonThue AND v.LoaiNhiemVu = 'THU_HOI' AND v.TrangThai = 'DANG_THUC_HIEN')) AS ChoThuHoi,
                 (SELECT COUNT(*) FROM dbo.VanChuyenDon WHERE LoaiNhiemVu = 'DOI_HANG' AND TrangThai IN ('CHO_XU_LY','DANG_THUC_HIEN')) AS DoiHangChoXuLy,
                 (SELECT COUNT(*) FROM dbo.VanChuyenDon WHERE TrangThai = 'HOAN_THANH') AS DaHoanThanh
@@ -75,7 +75,8 @@ public sealed class VanChuyenRepository(NhanVienDb db)
             ORDER BY v.MaVanChuyen DESC
         ) vc
         LEFT JOIN dbo.TaiKhoan tk ON tk.MaTaiKhoan = vc.MaTaiKhoanVanChuyen
-        WHERE o.TrangThai = 'DANG_THUE' OR vc.MaVanChuyen IS NOT NULL
+        WHERE o.HinhThucNhan = 'GIAOHANG'
+          AND (o.TrangThai = 'DANG_THUE' OR vc.MaVanChuyen IS NOT NULL)
         ORDER BY CASE o.TrangThai WHEN 'DANG_THUE' THEN 0 ELSE 1 END, o.MaDonThue DESC
         """);
 
@@ -95,7 +96,7 @@ public sealed class VanChuyenRepository(NhanVienDb db)
                COALESCE(o.DiaChiNhan, cn.DiaChi) AS DiaChi
         FROM dbo.DonThue o
         LEFT JOIN dbo.ChiNhanh cn ON cn.MaChiNhanh = o.MaChiNhanhNhan
-        WHERE o.TrangThai = 'DANG_THUE'
+        WHERE o.TrangThai = 'DANG_THUE' AND o.HinhThucNhan = 'GIAOHANG'
         ORDER BY o.MaDonThue DESC
         """);
 

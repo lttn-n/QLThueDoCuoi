@@ -174,7 +174,7 @@ public sealed class VanChuyenService(
         await using var c = db.OpenConnection();
         await c.OpenAsync();
         var rows = await NhanVienDb.Rows(c, null, """
-            SELECT o.MaTaiKhoan, o.TrangThai, o.TenNguoiNhan, o.SoDienThoaiNhan, COALESCE(o.DiaChiNhan, cn.DiaChi) AS DiaChi
+            SELECT o.MaTaiKhoan, o.TrangThai, o.HinhThucNhan, o.TenNguoiNhan, o.SoDienThoaiNhan, COALESCE(o.DiaChiNhan, cn.DiaChi) AS DiaChi
             FROM dbo.DonThue o
             LEFT JOIN dbo.ChiNhanh cn ON cn.MaChiNhanh = o.MaChiNhanhNhan
             WHERE o.MaDonThue = @id
@@ -182,6 +182,8 @@ public sealed class VanChuyenService(
         if (rows.Count != 1) throw new InvalidOperationException("Không tìm thấy đơn thuê.");
 
         var don = rows[0];
+        if (!string.Equals(Convert.ToString(don["HinhThucNhan"]), "GIAOHANG", StringComparison.Ordinal))
+            throw new InvalidOperationException("Đơn nhận tại cửa hàng không cần bộ phận vận chuyển thu hồi.");
         if (!string.Equals(Convert.ToString(don["TrangThai"]), "DANG_THUE", StringComparison.Ordinal))
             throw new InvalidOperationException("Chỉ đơn Đang thuê mới có thể tạo lượt thu hồi trả hàng.");
 
@@ -334,7 +336,7 @@ public sealed class VanChuyenService(
         await using var c = db.OpenConnection();
         await c.OpenAsync();
         var rows = await NhanVienDb.Rows(c, null, """
-            SELECT o.TrangThai, o.TenNguoiNhan, o.SoDienThoaiNhan, COALESCE(o.DiaChiNhan, cn.DiaChi) AS DiaChi
+            SELECT o.TrangThai, o.HinhThucNhan, o.TenNguoiNhan, o.SoDienThoaiNhan, COALESCE(o.DiaChiNhan, cn.DiaChi) AS DiaChi
             FROM dbo.DonThue o
             LEFT JOIN dbo.ChiNhanh cn ON cn.MaChiNhanh = o.MaChiNhanhNhan
             WHERE o.MaDonThue = @id
@@ -342,6 +344,8 @@ public sealed class VanChuyenService(
         if (rows.Count != 1) throw new InvalidOperationException("Không tìm thấy đơn thuê.");
 
         var don = rows[0];
+        if (!string.Equals(Convert.ToString(don["HinhThucNhan"]), "GIAOHANG", StringComparison.Ordinal))
+            throw new InvalidOperationException("Đơn nhận tại cửa hàng xử lý đổi trực tiếp tại quầy, không tạo phiếu vận chuyển.");
         if (!string.Equals(Convert.ToString(don["TrangThai"]), "DANG_THUE", StringComparison.Ordinal))
             throw new InvalidOperationException("Chỉ tạo phiếu đổi hàng cho đơn đang ở trạng thái Đang thuê.");
 

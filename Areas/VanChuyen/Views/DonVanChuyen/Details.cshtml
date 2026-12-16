@@ -241,8 +241,11 @@
                     <input type="hidden" name="returnUrl" value="@returnUrl" />
                     <label>
                         Ảnh xác nhận đã giao (bắt buộc)
-                        <input type="file" name="anhXacNhan" accept="image/*" capture="environment" required />
+                        <input type="file" id="vc-anh-xac-nhan" name="anhXacNhan" accept=".jpg,.jpeg,.png,.webp,image/*" required />
                     </label>
+                    <div id="vc-anh-preview-wrap" hidden style="margin:.4rem 0;">
+                        <img id="vc-anh-preview" alt="Xem trước ảnh xác nhận" style="max-width:220px;max-height:160px;border-radius:8px;border:1px solid currentColor;object-fit:cover;" />
+                    </div>
                     <label>
                         Tình trạng hàng khi giao
                         <input name="tinhTrangHang" maxlength="500" value="Đủ bộ, nguyên vẹn khi giao" />
@@ -524,3 +527,39 @@
         <div><b>Nhân viên vận chuyển</b><br /><small>(Ký và ghi rõ họ tên)</small></div>
     </div>
 </section>
+
+<script>
+(() => {
+    const inp = document.getElementById('vc-anh-xac-nhan');
+    const wrap = document.getElementById('vc-anh-preview-wrap');
+    const img = document.getElementById('vc-anh-preview');
+    if (!inp || !wrap || !img) return;
+    inp.addEventListener('change', () => {
+        const f = inp.files?.[0];
+        if (!f) { wrap.hidden = true; return; }
+        const url = URL.createObjectURL(f);
+        img.src = url;
+        wrap.hidden = false;
+        if (f.size <= 1.5 * 1024 * 1024 || typeof DataTransfer === 'undefined') return;
+        const pic = new Image();
+        pic.onload = () => {
+            const maxDim = 1400;
+            let w = pic.width, h = pic.height;
+            if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio); h = Math.round(h * ratio);
+            }
+            const cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            cv.getContext('2d')?.drawImage(pic, 0, 0, w, h);
+            cv.toBlob(blob => {
+                if (!blob) return;
+                const dt = new DataTransfer();
+                dt.items.add(new File([blob], (f.name.replace(/\.[^.]+$/, '') || 'xacnhan') + '.jpg', { type: 'image/jpeg' }));
+                inp.files = dt.files;
+            }, 'image/jpeg', 0.85);
+        };
+        pic.src = url;
+    });
+})();
+</script>

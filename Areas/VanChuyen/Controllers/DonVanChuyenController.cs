@@ -195,7 +195,10 @@ public sealed class DonVanChuyenController(
         if (!DuoiAnhHopLe.Contains(ext))
             throw new InvalidOperationException("Chỉ hỗ trợ ảnh JPG, JPEG, PNG hoặc WEBP.");
 
-        var dir = Path.Combine(env.WebRootPath, "uploads", "vanchuyen");
+        var webRoot = string.IsNullOrWhiteSpace(env.WebRootPath)
+            ? Path.Combine(env.ContentRootPath, "wwwroot")
+            : env.WebRootPath;
+        var dir = Path.Combine(webRoot, "uploads", "vanchuyen");
         Directory.CreateDirectory(dir);
         var fileName = $"vc-{maVanChuyen}-{Guid.NewGuid():N}{ext}";
         var fullPath = Path.Combine(dir, fileName);

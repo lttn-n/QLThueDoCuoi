@@ -66,8 +66,15 @@ public sealed class DonThueService(KhoTrangPhucService kho)
             {
                 if (details.Any(d => Convert.ToString(d["TrangThai"]) != "GIU_CHO" || Convert.ToInt32(d["SoBo"]) != Convert.ToInt32(d["SoLuong"])))
                     throw new InvalidOperationException("Đơn chưa phân đủ bộ.");
-                var bad = await NhanVienDb.Rows(c, t, @"SELECT TOP 1 b.MaBoTrangPhuc FROM dbo.BoTrangPhuc b JOIN dbo.BoTrangPhucTrongDon a ON a.MaBoTrangPhuc=b.MaBoTrangPhuc JOIN dbo.ChiTietDonThue d ON d.MaChiTietDonThue=a.MaChiTietDonThue WHERE d.MaDonThue=@id AND (b.TinhTrang<>'SAN_SANG' OR d.NgayNhan>CONVERT(date,DATEADD(hour,7,SYSUTCDATETIME())))", ("@id", id));
-                if (bad.Count > 0) throw new InvalidOperationException("Chưa tới ngày giao hoặc bộ chưa sẵn sàng.");
+                var badStock = await NhanVienDb.Rows(c, t, @"SELECT TOP 1 b.MaQuanLy, b.TinhTrang FROM dbo.BoTrangPhuc b JOIN dbo.BoTrangPhucTrongDon a ON a.MaBoTrangPhuc=b.MaBoTrangPhuc JOIN dbo.ChiTietDonThue d ON d.MaChiTietDonThue=a.MaChiTietDonThue WHERE d.MaDonThue=@id AND b.TinhTrang<>'SAN_SANG'", ("@id", id));
+                if (badStock.Count > 0)
+                    throw new InvalidOperationException($"Bộ trang phục {badStock[0]["MaQuanLy"]} chưa ở trạng thái Sẵn sàng ({badStock[0]["TinhTrang"]}).");
+                var badDate = await NhanVienDb.Rows(c, t, @"SELECT TOP 1 d.NgayNhan FROM dbo.ChiTietDonThue d WHERE d.MaDonThue=@id AND d.NgayNhan>CONVERT(date,DATEADD(hour,7,SYSUTCDATETIME())) ORDER BY d.NgayNhan", ("@id", id));
+                if (badDate.Count > 0)
+                {
+                    var ngayNhan = Convert.ToDateTime(badDate[0]["NgayNhan"]).ToString("dd/MM/yyyy");
+                    throw new InvalidOperationException($"Chưa tới ngày giao hàng theo lịch của đơn (ngày nhận: {ngayNhan}).");
+                }
                 await NhanVienDb.Execute(c, t, @"UPDATE b SET TinhTrang='DANG_THUE' FROM dbo.BoTrangPhuc b JOIN dbo.BoTrangPhucTrongDon a ON a.MaBoTrangPhuc=b.MaBoTrangPhuc JOIN dbo.ChiTietDonThue d ON d.MaChiTietDonThue=a.MaChiTietDonThue WHERE d.MaDonThue=@id; UPDATE dbo.ChiTietDonThue SET TrangThai='DA_GIAO',ThoiDiemGiao=SYSUTCDATETIME() WHERE MaDonThue=@id;", ("@id", id));
                 next = "DANG_THUE";
             }
