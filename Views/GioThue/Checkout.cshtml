@@ -24,7 +24,7 @@
 <h2 class="step-title">Người nhận</h2>
 <div class="form-grid">
 <div class="field"><label asp-for="TenNguoiNhan">Họ tên người nhận</label><input asp-for="TenNguoiNhan" maxlength="100" minlength="2" required autocomplete="off" data-suggest="ten" data-suggest-seed="@(User.Identity?.Name)" data-msg-required="Vui lòng nhập họ tên người nhận." /><span asp-validation-for="TenNguoiNhan" class="field-error"></span></div>
-<div class="field"><label asp-for="SoDienThoaiNhan">Số điện thoại</label><input asp-for="SoDienThoaiNhan" type="tel" inputmode="tel" maxlength="20" required autocomplete="off" pattern="(?:\+?84|0)(?:[ .\-]?\d){9}" data-suggest="sdt" data-msg-required="Vui lòng nhập số điện thoại." data-msg-pattern="Số điện thoại chưa đúng (ví dụ 0912345678)." /><span asp-validation-for="SoDienThoaiNhan" class="field-error"></span></div>
+<div class="field"><label asp-for="SoDienThoaiNhan">Số điện thoại</label><input asp-for="SoDienThoaiNhan" type="tel" inputmode="tel" maxlength="20" required autocomplete="off" pattern="\s*(?:\+?84|0)(?:[ .-]?[0-9]){9}\s*" data-suggest="sdt" data-msg-required="Vui lòng nhập số điện thoại." data-msg-pattern="Số điện thoại chưa đúng (ví dụ 0912345678)." /><span asp-validation-for="SoDienThoaiNhan" class="field-error"></span></div>
 </div>
 
 <h2 class="step-title">Cách nhận trang phục</h2>

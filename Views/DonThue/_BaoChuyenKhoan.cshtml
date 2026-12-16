@@ -11,7 +11,7 @@
             <label>
                 <span class="pay-report-title">@m.Nhan <b>@Money(m.Con)</b></span>
                 <span class="pay-report-hint">Chuyển đúng số tiền này rồi nhập mã giao dịch ngân hàng.</span>
-                <input name="ma" maxlength="100" required autocomplete="off" placeholder="Mã giao dịch" pattern="[A-Za-z0-9\-/]{1,100}" data-msg-pattern="Mã giao dịch chỉ gồm chữ, số, dấu gạch ngang hoặc gạch chéo." />
+                <input name="ma" maxlength="100" required autocomplete="off" placeholder="Mã giao dịch" pattern="[A-Za-z0-9/-]{1,100}" data-msg-pattern="Mã giao dịch chỉ gồm chữ, số, dấu gạch ngang hoặc gạch chéo." />
             </label>
             <button class="btn primary" type="submit" data-confirm="Bạn đã chuyển khoản @Money(m.Con) cho khoản @m.Nhan.ToLowerInvariant()? Cửa hàng sẽ đối soát mã giao dịch bạn nhập." data-confirm-title="Gửi mã giao dịch" data-confirm-ok="Gửi mã">Gửi mã đối soát</button>
         </form>
