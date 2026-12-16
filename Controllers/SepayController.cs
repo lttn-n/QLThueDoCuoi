@@ -13,7 +13,7 @@ public record SepayEvent(long Id, string? AccountNumber, string? TransferType,
     decimal TransferAmount, string? Content);
 
 [ApiController]
-public class SepayController(IConfiguration config, KhoTrangPhucService kho, ILogger<SepayController> log) : ControllerBase
+public class SepayController(IConfiguration config, KhoTrangPhucService kho, ILogger<SepayController> log, EmailThongBaoService emailSvc, NhanVienDb db) : ControllerBase
 {
     [AllowAnonymous, IgnoreAntiforgeryToken, HttpPost("/payment/sepay/webhook")]
     public async Task<IActionResult> Receive([FromBody] SepayEvent payment)
@@ -50,7 +50,7 @@ public class SepayController(IConfiguration config, KhoTrangPhucService kho, ILo
             return Ok(new { success=true });
         }
 
-        await kho.ThucHienTrongKhoaKhoAsync<int>(async (c,t,ct) => {
+        var inserted = await kho.ThucHienTrongKhoaKhoAsync<int>(async (c,t,ct) => {
             var seen = await NhanVienDb.Rows(c,t,
                 "SELECT TransactionId FROM dbo.SepayReceipt WHERE TransactionId=@txn",("@txn",payment.Id));
             if (seen.Count > 0) return 0;
@@ -81,6 +81,19 @@ public class SepayController(IConfiguration config, KhoTrangPhucService kho, ILo
                 VALUES(@id,'THU_COC',@amount,'CHUYENKHOAN','THANH_CONG',@ref,SYSUTCDATETIME(),'SePay MB')
                 """,("@id",id),("@amount",payment.TransferAmount),("@ref","SEPAY:"+payment.Id.ToString(CultureInfo.InvariantCulture)));
         });
+        if (inserted > 0)
+        {
+            var donRows = await db.Query("SELECT MaTaiKhoan, TenNguoiNhan FROM dbo.DonThue WHERE MaDonThue = @id", ("@id", id));
+            if (donRows.Count == 1)
+            {
+                await emailSvc.GuiChoTaiKhoanAsync(
+                    Convert.ToInt32(donRows[0]["MaTaiKhoan"]),
+                    "THANH_TOAN_COC",
+                    $"[Dragneel] Thanh toán cọc đơn #{id} thành công",
+                    $"Xin chào {donRows[0]["TenNguoiNhan"]},\nDragneel đã nhận được khoản thanh toán cọc {payment.TransferAmount:N0} đ cho đơn thuê #{id} (Mã giao dịch: SEPAY:{payment.Id}).\nCảm ơn bạn đã đặt cọc giữ đơn!",
+                    maDonThue: id);
+            }
+        }
         return Ok(new { success=true });
     }
 }
