@@ -354,6 +354,11 @@
     window.addEventListener('scroll', updateProg, { passive: true });
     updateProg();
 
+    // Tự động nâng nút nổi lên trên thanh quảng cáo đáy màn hình khi chạy trên Somee.com
+    if (window.location.hostname.toLowerCase().includes('somee.com')) {
+        document.body.classList.add('on-somee');
+    }
+
     // Lời chào Hoàng gia theo khung giờ Việt Nam
     const greetEl = document.querySelector('[data-royal-greeting]');
     if (greetEl) {

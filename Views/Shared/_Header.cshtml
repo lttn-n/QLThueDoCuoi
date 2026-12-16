@@ -6,7 +6,7 @@
 }
 <header class="dragneel-header">
 <div class="container dragneel-header-inner">
-<a class="dragneel-logo" href="@Url.Action("Index", "Home", new { area = "" })" aria-label="DRAGNEEL – Trang chủ"><span class="lux-header-crown" aria-hidden="true">♛</span>Dragneel<small>WEDDING RENTAL</small></a>
+<a class="dragneel-logo" href="@Url.Action("Index", "Home", new { area = "" })" aria-label="DRAGNEEL – Trang chủ" style="display:inline-flex;align-items:center;gap:10px;"><img src="~/favicon.svg" alt="" width="34" height="34" class="lux-shop-emblem" /><span><span class="lux-header-crown" aria-hidden="true">♛</span>Dragneel<small>WEDDING RENTAL</small></span></a>
 <form class="search" role="search" action="@Url.Action("Index", "SanPham", new { area = "" })" method="get"><label class="visually-hidden" for="dragneel-search">Tìm trang phục</label><input id="dragneel-search" name="q" type="search" value="@(ViewContext.RouteData.Values["controller"]?.ToString() == "SanPham" ? Context.Request.Query["q"].ToString() : "")" placeholder="Tìm váy cưới, áo dài, phụ kiện..." autocomplete="off" /><button type="submit" class="search-btn" aria-label="Tìm kiếm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></form>
 <div class="tools">
 <details class="dropdown dragneel-account"><summary aria-label="Tài khoản">@await Html.PartialAsync("_Icon", "user")<span class="tool-text"><b>Tài khoản</b><small class="tool-name">@(daDangNhap ? ten : "Đăng nhập")</small></span></summary><div class="dropdown-menu">

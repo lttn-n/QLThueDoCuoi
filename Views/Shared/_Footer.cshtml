@@ -2,7 +2,7 @@
 <footer class="dragneel-footer">
     <div class="container dragneel-footer-grid">
         <div>
-            <div class="dragneel-footer-logo">Dragneel</div>
+            <div class="dragneel-footer-logo" style="display:flex;align-items:center;gap:10px;"><img src="~/favicon.svg" alt="Dragneel" width="32" height="32" class="lux-shop-emblem" /><span>Dragneel</span></div>
             <p>Trang phục cho ngày trọng đại.<br />Trải nghiệm thuê váy cưới, áo dài &amp; vest cao cấp dành riêng cho bạn.</p>
             <span class="ft-line">@await Html.PartialAsync("_Icon", "pin")140 Lê Trọng Tấn, P. Tây Thạnh, Q. Tân Phú, TP.HCM</span>
             <span class="ft-line">@await Html.PartialAsync("_Icon", "store")Hotline: 1900 6868 · 0901 234 567</span>
@@ -30,8 +30,12 @@
             <a href="@Url.Action("Profile", "TaiKhoan", new { area = "" })">Tài khoản của tôi</a>
         </div>
         <div>
-            <h4>Bản đồ cửa hàng</h4>
-            <div class="ft-map-wrap">
+            <h4>Showroom &amp; Bản đồ</h4>
+            <div class="lux-showroom-card">
+                <img src="~/images/trang-chu/showroom.jpg" alt="Showroom Dragneel Wedding Rental - 140 Lê Trọng Tấn" loading="lazy" />
+                <div class="lux-showroom-caption">✦ Không gian Showroom Dragneel · Tân Phú, TP.HCM</div>
+            </div>
+            <div class="ft-map-wrap" style="margin-top:10px;">
                 <iframe title="Bản đồ Dragneel - 140 Lê Trọng Tấn, Tân Phú, TP.HCM"
                         loading="lazy"
                         referrerpolicy="no-referrer-when-downgrade"
