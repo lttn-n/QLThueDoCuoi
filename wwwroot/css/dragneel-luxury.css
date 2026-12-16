@@ -3773,3 +3773,17 @@ body.on-somee #toTop.lux-crown-top {
         bottom: 150px !important;
     }
 }
+
+
+/* Chừa khoảng trống cho trang Đăng nhập / Đăng ký trên Somee & tránh nút Liên hệ che nút Submit */
+body.on-somee .lux-auth-split {
+    padding-bottom: 110px !important;
+}
+
+@media (max-width: 600px) {
+    body[data-page="login"] .fab,
+    body[data-page="register"] .fab,
+    body[data-page="forgot"] .fab {
+        display: none !important;
+    }
+}
