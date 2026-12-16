@@ -1,0 +1,109 @@
+@model List<Dictionary<string, object?>>
+@{
+    ViewBag.Title = "Tổng quan vận chuyển";
+    ViewBag.PageKey = "vc_home";
+    var stats = ViewBag.TongQuan as Dictionary<string, int> ?? new Dictionary<string, int>();
+}
+
+@functions {
+    string TenLoai(object? v) => Convert.ToString(v) switch
+    {
+        "GIAO_HANG" => "Giao hàng cho khách",
+        "THU_HOI" => "Thu hồi / Trả hàng",
+        "DOI_HANG" => "Đổi hàng / Đổi size",
+        _ => Convert.ToString(v) ?? ""
+    };
+
+    string TenTrangThai(object? v) => Convert.ToString(v) switch
+    {
+        "CHO_XU_LY" => "Chờ xử lý",
+        "DANG_THUC_HIEN" => "Đang thực hiện",
+        "HOAN_THANH" => "Hoàn thành",
+        "THAT_BAI" => "Thất bại",
+        "DA_HUY" => "Đã hủy",
+        _ => Convert.ToString(v) ?? ""
+    };
+
+    string NgayGio(object? v) => v is DateTime d ? d.AddHours(7).ToString("dd/MM/yyyy HH:mm") : "—";
+}
+
+<div class="page-head">
+    <div>
+        <span class="eyebrow">DRAGNEEL / VẬN CHUYỂN CỬA HÀNG</span>
+        <h1>Tổng quan vận chuyển</h1>
+        <p>Điều phối giao đồ cưới, thu hồi trả hàng và đổi size/mẫu tận nơi cho khách.</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string err)
+{
+    <p class="my-error" role="alert">@err</p>
+}
+@if (TempData["Success"] is string ok)
+{
+    <p class="my-success" role="status">@ok</p>
+}
+
+<div class="my-grid">
+    <a class="my-stat" href="@Url.Action("GiaoHang", "DonVanChuyen", new { area = "VanChuyen" })">
+        <span>Đơn chờ giao cho khách</span>
+        <strong>@(stats.GetValueOrDefault("ChoGiao"))</strong>
+        <small>Xem danh sách giao hàng</small>
+    </a>
+    <a class="my-stat" href="@Url.Action("ThuHoi", "DonVanChuyen", new { area = "VanChuyen" })">
+        <span>Đơn cần thu hồi trả đồ</span>
+        <strong>@(stats.GetValueOrDefault("ChoThuHoi"))</strong>
+        <small>Xem danh sách thu hồi</small>
+    </a>
+    <a class="my-stat" href="@Url.Action("DoiHang", "DonVanChuyen", new { area = "VanChuyen" })">
+        <span>Phiếu đổi hàng chờ / đang chạy</span>
+        <strong>@(stats.GetValueOrDefault("DoiHangChoXuLy"))</strong>
+        <small>Quản lý đổi hàng</small>
+    </a>
+    <div class="my-stat">
+        <span>Lượt đang chạy / Đã xong</span>
+        <strong>@(stats.GetValueOrDefault("DangThucHien")) / @(stats.GetValueOrDefault("DaHoanThanh"))</strong>
+        <small>Tổng lượt vận chuyển</small>
+    </div>
+</div>
+
+<h2 style="margin-top:1.5rem;">Hoạt động vận chuyển gần đây</h2>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Mã phiếu</th>
+                <th>Đơn thuê</th>
+                <th>Nghiệp vụ</th>
+                <th>Khách hàng</th>
+                <th>Địa chỉ</th>
+                <th>Trạng thái</th>
+                <th>Nhân viên giao</th>
+                <th>Bắt đầu</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="9">Chưa có lượt vận chuyển nào. Chọn mục bên trái để bắt đầu giao hoặc thu hồi đơn.</td></tr>
+            }
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td>#@(r["MaVanChuyen"])</td>
+                    <td>Đơn #@(r["MaDonThue"])</td>
+                    <td>@TenLoai(r["LoaiNhiemVu"])</td>
+                    <td>@(r["TenNguoiLienHe"]) · @(r["SoDienThoaiLienHe"])</td>
+                    <td>@(r["DiaChi"] ?? "Tại cửa hàng")</td>
+                    <td>@TenTrangThai(r["TrangThai"])</td>
+                    <td>@(r["TenShipper"] ?? "—")</td>
+                    <td>@NgayGio(r["ThoiDiemBatDau"])</td>
+                    <td>
+                        <a class="btn small" href="@Url.Action("Details", "DonVanChuyen", new { area = "VanChuyen", id = r["MaDonThue"] })">Chi tiết đơn</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

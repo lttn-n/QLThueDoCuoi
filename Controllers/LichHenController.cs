@@ -10,7 +10,9 @@ public sealed class LichHenController(LichHenService svc,ChiNhanhRepository cn,D
     private int Tk()=>int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier),out var id)?id:0;
     public async Task<IActionResult> Index()=>View(await svc.DanhSach(Tk()));
     public async Task<IActionResult> Details(int id){var r=await svc.ChiTiet(Tk(),id);return r.Count==0?NotFound():View(r[0]);}
+    [HttpGet] public async Task<IActionResult> DetailsModal(int id){var r=await svc.ChiTiet(Tk(),id);if(r.Count==0)return NotFound();Response.Headers.CacheControl="no-store";return PartialView("_DetailsModal",r[0]);}
     [HttpGet] public async Task<IActionResult> Create(){await LoadOptions();return View();}
+    [HttpGet] public async Task<IActionResult> CreateModal(int? maSanPham = null){await LoadOptions();ViewBag.SelectedSanPham=maSanPham?.ToString()??"";Response.Headers.CacheControl="no-store";return PartialView("_CreateModal");}
     private async Task LoadOptions(){
         ViewBag.ChiNhanh=await cn.DanhSach();
         ViewBag.SanPham=await db.Query("SELECT MaSanPham,TenSanPham,KichThuoc FROM dbo.SanPham WHERE TrangThai=1 ORDER BY TenSanPham,KichThuoc");

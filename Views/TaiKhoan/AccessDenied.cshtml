@@ -1,8 +1,13 @@
 @{ ViewBag.Title = "Không có quyền truy cập"; ViewBag.PageKey = "access-denied"; }
-<div class="container section">
-<h1>Không có quyền truy cập</h1>
-<p>Tài khoản hiện tại không có quyền mở trang này.</p>
-<p>
-<a class="btn" asp-controller="Home" asp-action="Index" asp-area="">Về trang chủ</a>
-</p>
-</div>
+<section class="container section">
+    <div class="lux-error-card">
+        <span class="lux-wax-seal" aria-hidden="true">✦<small>403</small></span>
+        <span class="eyebrow" style="margin-top:14px;">DRAGNEEL WEDDING ATELIER</span>
+        <h1>Khu vực dành riêng</h1>
+        <p>Tài khoản hiện tại không có quyền mở trang này. Hãy quay lại lâu đài Dragneel hoặc đăng nhập bằng tài khoản phù hợp.</p>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px;">
+            <a class="btn primary" asp-controller="Home" asp-action="Index" asp-area="">Quay về Trang chủ</a>
+            <a class="btn" asp-controller="TaiKhoan" asp-action="Login" asp-area="">Đổi tài khoản</a>
+        </div>
+    </div>
+</section>

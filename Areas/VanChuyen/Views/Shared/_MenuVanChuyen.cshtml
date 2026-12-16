@@ -1,0 +1,19 @@
+<aside class="admin-sidebar">
+<a class="brand" href="@Url.Action("Index", "Home", new { area = "VanChuyen" })">
+<span class="brand-mark">V</span>
+<span>
+<b>DRAGNEEL</b>
+<small>VẬN CHUYỂN</small>
+</span>
+</a>
+<div class="nav-section">VẬN CHUYỂN CỬA HÀNG</div>
+<a class="nav-item" data-page-link="vc_home" href="@Url.Action("Index", "Home", new { area = "VanChuyen" })">Tổng quan</a>
+<a class="nav-item" data-page-link="vc_deliver" href="@Url.Action("GiaoHang", "DonVanChuyen", new { area = "VanChuyen" })">Giao hàng cho khách</a>
+<a class="nav-item" data-page-link="vc_return" href="@Url.Action("ThuHoi", "DonVanChuyen", new { area = "VanChuyen" })">Thu hồi / Trả hàng</a>
+<a class="nav-item" data-page-link="vc_exchange" href="@Url.Action("DoiHang", "DonVanChuyen", new { area = "VanChuyen" })">Đổi hàng / Đổi size</a>
+<div class="sidebar-bottom">
+<form asp-area="" asp-controller="TaiKhoan" asp-action="Logout" method="post">
+<button type="submit">Đăng xuất</button>
+</form>
+</div>
+</aside>

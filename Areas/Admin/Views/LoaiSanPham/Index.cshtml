@@ -1,95 +1,106 @@
-@{ ViewBag.Title = "Danh mục"; ViewBag.PageKey = "admin_categories"; Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml"; }
-@* Khung giao diện: dữ liệu mẫu tĩnh. Nhóm phụ trách thay bằng Model lấy từ SQL; chưa có xử lý ghi dữ liệu. *@
+@model List<Dictionary<string, object?>>
+@{
+    ViewBag.Title = "Danh mục";
+    ViewBag.PageKey = "admin_categories";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    string V(Dictionary<string, object?> r, string k) => Convert.ToString(r.GetValueOrDefault(k)) ?? "";
+}
+
 <div class="page-head">
-<div>
-<span class="eyebrow">DRAGNEEL / QUẢN TRỊ</span>
-<h1>Quản lý danh mục</h1>
-<p>Menu hai cấp, loại sản phẩm và thứ tự hiển thị.</p>
+    <div>
+        <span class="eyebrow">DRAGNEEL / QUẢN TRỊ</span>
+        <h1>Quản lý danh mục</h1>
+        <p>Danh mục loại trang phục kết nối trực tiếp SQL Server.</p>
+    </div>
 </div>
-</div>
+
+@if (TempData["Error"] is string err) { <p class="my-error" role="alert">@err</p> }
+@if (TempData["Success"] is string ok) { <p class="my-success" role="status">@ok</p> }
+
 <div class="split">
-<div>
-<div class="table-wrap">
-<table >
-<thead>
-<tr>
-<th>Tên danh mục</th>
-<th>Danh mục cha</th>
-<th>Hiển thị</th>
-<th>
-</th>
-</tr>
-</thead>
-<tbody>
-<tr >
-<td>Váy cưới</td>
-<td>Trang phục cưới</td>
-<td>
-<span class="status green">Có</span>
-</td>
-<td>
-<button type="button" class="btn small" disabled aria-disabled="true">Sửa</button> <button type="button" class="btn small" disabled aria-disabled="true">Xóa</button>
-</td>
-</tr>
-<tr >
-<td>Vest chú rể</td>
-<td>Trang phục cưới</td>
-<td>
-<span class="status green">Có</span>
-</td>
-<td>
-<button type="button" class="btn small" disabled aria-disabled="true">Sửa</button> <button type="button" class="btn small" disabled aria-disabled="true">Xóa</button>
-</td>
-</tr>
-<tr >
-<td>Áo dài</td>
-<td>Trang phục cưới</td>
-<td>
-<span class="status green">Có</span>
-</td>
-<td>
-<button type="button" class="btn small" disabled aria-disabled="true">Sửa</button> <button type="button" class="btn small" disabled aria-disabled="true">Xóa</button>
-</td>
-</tr>
-<tr >
-<td>Phụ kiện</td>
-<td>Trang phục cưới</td>
-<td>
-<span class="status green">Có</span>
-</td>
-<td>
-<button type="button" class="btn small" disabled aria-disabled="true">Sửa</button> <button type="button" class="btn small" disabled aria-disabled="true">Xóa</button>
-</td>
-</tr>
-</tbody>
-</table>
+    <div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tên danh mục</th>
+                        <th>Danh mục cha</th>
+                        <th>Số mẫu</th>
+                        <th>Hiển thị</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        var id = Convert.ToInt32(r["MaLoaiSanPham"]);
+                        var ht = r["HienThi"] is bool b && b;
+                        var chaId = r["MaLoaiCha"] is int c ? c : 0;
+                        <tr>
+                            <td>#@id</td>
+                            <td><b>@V(r, "TenLoaiSanPham")</b></td>
+                            <td>@(string.IsNullOrWhiteSpace(V(r, "TenLoaiCha")) ? "Cấp 1" : V(r, "TenLoaiCha"))</td>
+                            <td>@V(r, "SoSanPham")</td>
+                            <td><span class="status @(ht ? "green" : "red")">@(ht ? "Hiển thị" : "Đang ẩn")</span></td>
+                            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <button type="button" class="btn small"
+                                        onclick="chonDanhMuc(@id, '@Html.Raw(V(r, "TenLoaiSanPham").Replace("'", "\\'"))', @chaId, @(ht ? "true" : "false"))">Sửa</button>
+                                <form asp-action="Toggle" method="post" style="display:inline;">
+                                    <input type="hidden" name="id" value="@id" />
+                                    <input type="hidden" name="bat" value="@(!ht ? "true" : "false")" />
+                                    <button type="submit" class="btn small">@(ht ? "Ẩn" : "Hiện")</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 id="cat-form-title">Thêm / Sửa danh mục</h2>
+        <form asp-action="Save" method="post">
+            <input type="hidden" name="id" id="cat-id" value="" />
+            <label class="field">
+                <span>Tên danh mục</span>
+                <input type="text" name="tenLoaiSanPham" id="cat-name" maxlength="100" required />
+            </label>
+            <label class="field" style="margin-top:10px;">
+                <span>Danh mục cha</span>
+                <select name="maLoaiCha" id="cat-parent">
+                    <option value="">Không có (cấp 1)</option>
+                    @foreach (var r in Model)
+                    {
+                        <option value="@r["MaLoaiSanPham"]">@V(r, "TenLoaiSanPham")</option>
+                    }
+                </select>
+            </label>
+            <div class="form-actions" style="margin-top:12px;">
+                <label><input type="checkbox" name="hienThi" id="cat-show" value="true" checked /> Hiển thị</label>
+            </div>
+            <div class="form-actions" style="display:flex;gap:8px;margin-top:12px;">
+                <button type="submit" class="btn primary">Lưu danh mục</button>
+                <button type="button" class="btn" onclick="resetDanhMuc()">Tạo mới</button>
+            </div>
+        </form>
+    </div>
 </div>
-</div>
-<div class="card">
-<h2>Thông tin danh mục</h2>
-<form data-ui-only>
-<label class="field">
-<span>Tên danh mục</span>
-<input type="text" name="TenLoaiSanPham" value="" />
-</label>
-<label class="field">
-<span>Danh mục cha</span>
-<select name="MaDanhMucCha">
-<option>Không có (cấp 1)</option>
-<option>Trang phục cưới</option>
-</select>
-</label>
-<label class="field">
-<span>Thứ tự</span>
-<input type="number" name="ThuTu" value="0" />
-</label>
-<div class="form-actions">
-<label>
-<input type="checkbox" checked/> Hiển thị</label>
-</div>
-<div class="form-actions">
-<button type="button" class="btn primary" disabled aria-disabled="true">Lưu danh mục</button>
-</div>
-</form>
-</div>
-</div>
+
+<script>
+function chonDanhMuc(id, ten, chaId, ht) {
+    document.getElementById('cat-id').value = id;
+    document.getElementById('cat-name').value = ten;
+    document.getElementById('cat-parent').value = chaId > 0 ? String(chaId) : '';
+    document.getElementById('cat-show').checked = ht;
+    document.getElementById('cat-form-title').textContent = 'Sửa danh mục #' + id;
+}
+function resetDanhMuc() {
+    document.getElementById('cat-id').value = '';
+    document.getElementById('cat-name').value = '';
+    document.getElementById('cat-parent').value = '';
+    document.getElementById('cat-show').checked = true;
+    document.getElementById('cat-form-title').textContent = 'Thêm / Sửa danh mục';
+}
+</script>

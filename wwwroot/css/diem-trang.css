@@ -401,3 +401,167 @@
     font-feature-settings: normal;
     text-transform: none;
 }
+
+
+/* ===== Dark Mode cho trang Lịch hẹn (lh-page) & Diem-trang ===== */
+html[data-theme="dark"] .lh-page {
+    background: #14100d !important;
+    color: #f1e8de !important;
+}
+
+html[data-theme="dark"] .lh-breadcrumb {
+    color: #b5a79b !important;
+}
+
+html[data-theme="dark"] .lh-heading small {
+    color: #dfc088 !important;
+}
+
+html[data-theme="dark"] .lh-heading h1,
+html[data-theme="dark"] .lh-page .lh-title-fix,
+html[data-theme="dark"] .lh-product-name,
+html[data-theme="dark"] .lh-note strong {
+    color: #f5ede3 !important;
+}
+
+html[data-theme="dark"] .lh-heading p,
+html[data-theme="dark"] .lh-product-info p,
+html[data-theme="dark"] .lh-card-bottom p,
+html[data-theme="dark"] .lh-note p,
+html[data-theme="dark"] .lh-no-results {
+    color: #c5b6a6 !important;
+}
+
+html[data-theme="dark"] .lh-filter {
+    background: #221b17 !important;
+    color: #efe6dc !important;
+    border-color: rgba(214, 178, 128, 0.25) !important;
+}
+
+html[data-theme="dark"] .lh-filter.active {
+    background: linear-gradient(135deg, #c9a66b, #9e7a47) !important;
+    color: #1b140f !important;
+    border-color: transparent !important;
+}
+
+html[data-theme="dark"] .lh-card,
+html[data-theme="dark"] .lh-note {
+    background: #211a16 !important;
+    border-color: rgba(214, 178, 128, 0.22) !important;
+    box-shadow: 0 14px 32px -22px rgba(0, 0, 0, 0.75) !important;
+}
+
+html[data-theme="dark"] .lh-booking-code {
+    background: #2e241e !important;
+    color: #e4bd79 !important;
+    border-color: rgba(214, 178, 128, 0.28) !important;
+}
+
+html[data-theme="dark"] .lh-card-bottom {
+    border-top-color: rgba(214, 178, 128, 0.14) !important;
+}
+
+html[data-theme="dark"] .lh-outline {
+    background: #2a211b !important;
+    color: #f1e8de !important;
+    border-color: rgba(214, 178, 128, 0.35) !important;
+}
+
+html[data-theme="dark"] .lh-outline:hover {
+    background: #8f6c45 !important;
+    color: #fff !important;
+}
+
+html[data-theme="dark"] .lh-status {
+    background: #2d241e !important;
+    color: #e8c78a !important;
+}
+
+html[data-theme="dark"] .diem-card h2,
+html[data-theme="dark"] .diem-card h3,
+html[data-theme="dark"] .diem-card p,
+html[data-theme="dark"] .diem-card b {
+    color: #f3ede5 !important;
+}
+
+
+/* ===== Nâng cấp độ sang trọng cho thẻ Lịch hẹn (Royal Fitting Card) ===== */
+.lh-card {
+    border-radius: 20px !important;
+    padding: 22px 24px !important;
+    border: 1px solid rgba(184, 145, 100, 0.32) !important;
+    box-shadow: 0 16px 38px -24px rgba(107, 78, 50, 0.25) !important;
+    transition: transform 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+.lh-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 22px 44px -22px rgba(140, 107, 72, 0.35) !important;
+}
+
+.lh-image {
+    border-radius: 14px !important;
+    overflow: hidden;
+    border: 1px solid rgba(201, 166, 122, 0.42);
+    box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.4);
+}
+
+.lh-booking-code {
+    border-radius: 999px !important;
+    padding: 4px 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+}
+
+.lh-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.lh-outline {
+    border-radius: 999px !important;
+    padding: 9px 20px !important;
+    font-weight: 600 !important;
+    border: 1px solid rgba(184, 145, 100, 0.55) !important;
+    background: linear-gradient(135deg, rgba(201, 166, 122, 0.14), rgba(184, 145, 100, 0.05)) !important;
+    transition: all 0.22s ease !important;
+}
+
+.lh-outline:hover {
+    background: linear-gradient(135deg, #c9a66b, #8f6c45) !important;
+    color: #fff !important;
+    border-color: transparent !important;
+    box-shadow: 0 8px 18px -8px rgba(184, 145, 100, 0.6);
+}
+
+.lh-cancel-btn {
+    border-radius: 999px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid rgba(204, 92, 82, 0.48);
+    background: rgba(204, 92, 82, 0.08);
+    color: #b4433a;
+    transition: all 0.22s ease;
+}
+
+.lh-cancel-btn:hover {
+    background: #b4433a;
+    color: #fff;
+    border-color: transparent;
+}
+
+html[data-theme="dark"] .lh-cancel-btn {
+    border-color: rgba(238, 138, 120, 0.42);
+    background: rgba(238, 138, 120, 0.1);
+    color: #f3a699;
+}
+
+html[data-theme="dark"] .lh-cancel-btn:hover {
+    background: #c95246;
+    color: #fff;
+    border-color: transparent;
+}

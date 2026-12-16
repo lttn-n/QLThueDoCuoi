@@ -11,5 +11,9 @@
 </a>
 <a class="dragneel-product-like" href="@(chiTiet)#dat-thue" aria-label="Chọn size, ngày và thêm @Model.TenSanPham vào giỏ thuê" title="Thêm vào giỏ thuê">@await Html.PartialAsync("_Icon", "bag")</a>
 <div class="dragneel-product-info"><span>@Model.TenLoai.ToUpperInvariant()</span><h3><a href="@chiTiet">@Model.TenSanPham</a></h3>
-<p class="price">@if (Model.GiaGoc is not null) { <s>@Model.GiaGoc.Value.ToString("N0", vn)₫</s> }<b>@Model.GiaThue.ToString("N0", vn)₫</b> <small>/ gói @Model.SoNgayTrongGoi ngày</small></p></div>
+<p class="price">@if (Model.GiaGoc is not null) { <s>@Model.GiaGoc.Value.ToString("N0", vn)₫</s> }<b>@Model.GiaThue.ToString("N0", vn)₫</b> <small>/ gói @Model.SoNgayTrongGoi ngày</small></p>
+<div class="lux-card-stats">
+    <span class="lux-card-star">★ @(Model.SoDanhGia > 0 ? Model.DiemSao.ToString("0.0") : "5.0") <small>(@Model.SoDanhGia)</small></span>
+    <span>@Model.LuotThue lượt thuê</span>
+</div></div>
 </article>

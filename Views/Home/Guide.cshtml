@@ -1,4 +1,56 @@
+@{
+    ViewBag.Title = "Hướng dẫn thuê";
+    ViewBag.PageKey = "guide";
+}
 <link rel="stylesheet" href="~/css/diem-trang.css" asp-append-version="true" />
-<main class="diem-page"><div class="diem-wrap"><p class="diem-eyebrow">DRAGNEEL · RENTAL GUIDE</p><h1 class="diem-title">Hướng dẫn thuê trang phục</h1><p class="diem-lead">Bốn bước để chọn và thuê trang phục cho ngày đặc biệt.</p>
-<div class="diem-grid"><section class="diem-card"><p class="diem-eyebrow">BƯỚC 01</p><h2>Chọn trang phục</h2><p>Khám phá váy cưới, áo dài, vest, phụ kiện; kiểm tra size và chọn khoảng ngày thuê hợp lệ.</p></section><section class="diem-card"><p class="diem-eyebrow">BƯỚC 02</p><h2>Đặt thuê</h2><p>Thêm vào giỏ, chọn ngày nhận/trả, xác nhận thông tin người nhận và phương thức thanh toán.</p></section><section class="diem-card"><p class="diem-eyebrow">BƯỚC 03</p><h2>Nhận trang phục</h2><p>Nhận tại chi nhánh đã chọn hoặc giao hàng theo thông tin đơn. Kiểm tra tình trạng khi nhận.</p></section><section class="diem-card"><p class="diem-eyebrow">BƯỚC 04</p><h2>Hoàn trả</h2><p>Trả đúng hẹn, cùng nhân viên kiểm tra tình trạng trang phục và đối chiếu tiền cọc, phụ phí (nếu có).</p></section></div>
-<p class="diem-mt"><a class="diem-btn" asp-controller="SanPham" asp-action="Index">Khám phá trang phục →</a></p></div></main>
+<main class="diem-page">
+    <div class="diem-wrap">
+        <p class="diem-eyebrow">DRAGNEEL · RENTAL GUIDE</p>
+        <h1 class="diem-title">Hướng dẫn thuê trang phục</h1>
+        <p class="diem-lead">Chọn từng bước bên dưới để xem chi tiết mẹo thử đồ, giao nhận và hoàn trả.</p>
+
+        <div class="lux-guide-shell">
+            <div class="lux-guide-tabs" role="tablist" aria-label="4 bước thuê đồ">
+                <button type="button" class="lux-guide-tab is-active" data-guide-step="1"><span>01</span><b>Chọn trang phục</b></button>
+                <button type="button" class="lux-guide-tab" data-guide-step="2"><span>02</span><b>Thử đồ &amp; Đặt thuê</b></button>
+                <button type="button" class="lux-guide-tab" data-guide-step="3"><span>03</span><b>Nhận &amp; Theo dõi lộ trình</b></button>
+                <button type="button" class="lux-guide-tab" data-guide-step="4"><span>04</span><b>Hoàn trả &amp; Nhận cọc</b></button>
+            </div>
+            <div class="lux-guide-panel" id="lux-guide-panel">
+                <div data-guide-pane="1">
+                    <span class="diem-eyebrow">BƯỚC 01 · CHỌN TRANG PHỤC</span>
+                    <h2>Khám phá và kiểm tra lịch trống</h2>
+                    <p>Duyệt váy cưới, áo dài, vest chú rể và phụ kiện. Bạn có thể lọc theo ngày nhận/trả dự kiến để xem ngay những mẫu còn sẵn bộ trong khoảng ngày cưới.</p>
+                    <a class="diem-btn" asp-controller="SanPham" asp-action="Index">Khám phá sản phẩm</a>
+                </div>
+                <div data-guide-pane="2" hidden>
+                    <span class="diem-eyebrow">BƯỚC 02 · THỬ ĐỒ &amp; ĐẶT THUÊ</span>
+                    <h2>Đặt lịch thử đồ hoặc đặt trực tuyến</h2>
+                    <p>Đặt lịch thử đồ tại showroom (08:00 – 20:00) để được chỉnh sửa phom dáng vừa vặn miễn phí, hoặc thêm trực tiếp vào giỏ thuê, áp mã ưu đãi và đặt cọc qua QR SePay / Tiền mặt.</p>
+                    <a class="diem-btn" asp-controller="LichHen" asp-action="Create" asp-route-maSanPham="1">Đặt lịch thử đồ ngay</a>
+                </div>
+                <div data-guide-pane="3" hidden>
+                    <span class="diem-eyebrow">BƯỚC 03 · NHẬN TRANG PHỤC</span>
+                    <h2>Giao tận nơi &amp; Theo dõi lộ trình trực tiếp</h2>
+                    <p>Chọn nhận tại chi nhánh hoặc giao tận nơi. Sau khi nhân viên duyệt đơn, bộ phận vận chuyển sẽ cập nhật vị trí theo từng cột mốc, gửi email khi sắp đến nơi và chụp ảnh xác nhận bàn giao.</p>
+                    <a class="diem-btn" asp-controller="DonThue" asp-action="Index">Xem đơn thuê của tôi</a>
+                </div>
+                <div data-guide-pane="4" hidden>
+                    <span class="diem-eyebrow">BƯỚC 04 · HOÀN TRẢ</span>
+                    <h2>Thu hồi tận nơi &amp; Hoàn tiền cọc</h2>
+                    <p>Đến ngày trả, bạn có thể mang qua showroom hoặc để vận chuyển Dragneel đến thu hồi tận nhà. Trang phục nguyên vẹn sẽ được hoàn cọc đầy đủ (giặt ủi đã bao gồm trong gói thuê).</p>
+                    <a class="diem-btn" asp-controller="BoSuuTap" asp-action="Index">Xem bộ sưu tập</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+@section scripts {
+<script>
+document.querySelectorAll('[data-guide-step]').forEach(btn => btn.addEventListener('click', () => {
+    const s = btn.dataset.guideStep;
+    document.querySelectorAll('[data-guide-step]').forEach(b => b.classList.toggle('is-active', b === btn));
+    document.querySelectorAll('[data-guide-pane]').forEach(p => { p.hidden = p.dataset.guidePane !== s; });
+}));
+</script>
+}

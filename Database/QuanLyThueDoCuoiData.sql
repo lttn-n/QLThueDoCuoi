@@ -30,7 +30,7 @@ CREATE TABLE dbo.TaiKhoan (
     CONSTRAINT CK_TK_LienLac CHECK (Email IS NOT NULL OR SoDienThoai IS NOT NULL),
     CONSTRAINT CK_TK_Email CHECK (Email IS NULL OR LEN(LTRIM(RTRIM(Email))) > 0),
     CONSTRAINT CK_TK_SDT CHECK (SoDienThoai IS NULL OR LEN(LTRIM(RTRIM(SoDienThoai))) > 0),
-    CONSTRAINT CK_TK_VaiTro CHECK (VaiTro IN ('ADMIN','NHANVIEN','KHACHHANG'))
+    CONSTRAINT CK_TK_VaiTro CHECK (VaiTro IN ('ADMIN','NHANVIEN','VANCHUYEN','KHACHHANG'))
 );
 CREATE UNIQUE INDEX UX_TK_Email ON dbo.TaiKhoan(Email) WHERE Email IS NOT NULL;
 CREATE UNIQUE INDEX UX_TK_SDT ON dbo.TaiKhoan(SoDienThoai) WHERE SoDienThoai IS NOT NULL;
@@ -179,7 +179,7 @@ CREATE TABLE dbo.DonThue (
     SoDienThoaiNhan VARCHAR(20) NOT NULL,
     HinhThucNhan VARCHAR(15) NOT NULL, 
     MaChiNhanhNhan INT NULL REFERENCES dbo.ChiNhanh(MaChiNhanh),
-    KenhThanhToan VARCHAR(8) NULL CHECK (KenhThanhToan IN ('MOMO','MB')),
+    KenhThanhToan VARCHAR(8) NULL CONSTRAINT CK_Don_Kenh CHECK (KenhThanhToan IN ('MB','MOMO','VNPAY','SEPAY')),
     PhuongThucThanhToan VARCHAR(15) NOT NULL, 
     DiaChiNhan NVARCHAR(500) NULL,
     PhiGiaoNhan DECIMAL(18,2) NOT NULL DEFAULT 0,
@@ -302,6 +302,73 @@ CREATE INDEX IX_LichHen_ChiNhanh_ThoiDiem
 
 CREATE INDEX IX_LichHen_TaiKhoan
     ON dbo.LichHenThuDo(MaTaiKhoan,ThoiDiemHen);
+
+CREATE TABLE dbo.VanChuyenDon (
+    MaVanChuyen INT IDENTITY PRIMARY KEY,
+    MaDonThue INT NOT NULL REFERENCES dbo.DonThue(MaDonThue),
+    MaTaiKhoanVanChuyen INT NULL REFERENCES dbo.TaiKhoan(MaTaiKhoan),
+    LoaiNhiemVu VARCHAR(20) NOT NULL,
+    TrangThai VARCHAR(20) NOT NULL DEFAULT 'CHO_XU_LY',
+    DiaChi NVARCHAR(500) NULL,
+    TenNguoiLienHe NVARCHAR(100) NULL,
+    SoDienThoaiLienHe VARCHAR(20) NULL,
+    NgayHen DATETIME2(0) NULL,
+    ThoiDiemBatDau DATETIME2(0) NULL,
+    ThoiDiemHoanThanh DATETIME2(0) NULL,
+    GhiChu NVARCHAR(1000) NULL,
+    LyDoThatBai NVARCHAR(500) NULL,
+    TinhTrangHang NVARCHAR(500) NULL,
+    AnhXacNhan NVARCHAR(500) NULL,
+    TienThuHo DECIMAL(18,2) NOT NULL DEFAULT 0,
+    NgayTao DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT CK_VC_Loai CHECK (LoaiNhiemVu IN ('GIAO_HANG','THU_HOI','DOI_HANG')),
+    CONSTRAINT CK_VC_TrangThai CHECK (TrangThai IN ('CHO_DUYET','CHO_XU_LY','DANG_THUC_HIEN','DA_LAY_VE_SHOP','DA_GIAO_LAI','HOAN_THANH','THAT_BAI','DA_HUY')),
+    CONSTRAINT CK_VC_Tien CHECK (TienThuHo >= 0)
+);
+CREATE INDEX IX_VanChuyen_Don_Loai ON dbo.VanChuyenDon(MaDonThue, LoaiNhiemVu, TrangThai);
+CREATE INDEX IX_VanChuyen_Shipper ON dbo.VanChuyenDon(MaTaiKhoanVanChuyen, TrangThai);
+
+CREATE TABLE dbo.LoTrinhVanChuyen (
+    MaLoTrinh INT IDENTITY PRIMARY KEY,
+    MaVanChuyen INT NOT NULL REFERENCES dbo.VanChuyenDon(MaVanChuyen),
+    CotMoc NVARCHAR(100) NOT NULL,
+    ViTri NVARCHAR(300) NOT NULL,
+    GhiChu NVARCHAR(500) NULL,
+    ThoiGian DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME()
+);
+CREATE INDEX IX_LoTrinh_VanChuyen ON dbo.LoTrinhVanChuyen(MaVanChuyen, ThoiGian);
+
+CREATE TABLE dbo.ThongBaoEmail (
+    MaThongBao INT IDENTITY PRIMARY KEY,
+    MaTaiKhoan INT NOT NULL REFERENCES dbo.TaiKhoan(MaTaiKhoan),
+    MaDonThue INT NULL REFERENCES dbo.DonThue(MaDonThue),
+    MaLichHen INT NULL REFERENCES dbo.LichHenThuDo(MaLichHen),
+    EmailNhan VARCHAR(254) NULL,
+    LoaiThongBao VARCHAR(30) NOT NULL,
+    TieuDe NVARCHAR(250) NOT NULL,
+    NoiDung NVARCHAR(MAX) NOT NULL,
+    DaGuiSmtp BIT NOT NULL DEFAULT 0,
+    NgayGui DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME()
+);
+CREATE INDEX IX_ThongBaoEmail_TK ON dbo.ThongBaoEmail(MaTaiKhoan, NgayGui DESC);
+
+CREATE TABLE dbo.DanhGiaSanPham (
+    MaDanhGia INT IDENTITY PRIMARY KEY,
+    MaSanPham INT NOT NULL REFERENCES dbo.SanPham(MaSanPham),
+    MaTaiKhoan INT NOT NULL REFERENCES dbo.TaiKhoan(MaTaiKhoan),
+    SoSao INT NOT NULL CHECK (SoSao BETWEEN 1 AND 5),
+    NoiDung NVARCHAR(1000) NOT NULL,
+    NgayTao DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME()
+);
+CREATE INDEX IX_DanhGia_SP ON dbo.DanhGiaSanPham(MaSanPham, NgayTao DESC);
+
+CREATE TABLE dbo.SepayReceipt (
+    TransactionId BIGINT PRIMARY KEY,
+    OrderNumber INT NOT NULL,
+    Amount DECIMAL(18,2) NOT NULL,
+    Matched BIT NOT NULL,
+    ReceivedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
 
 INSERT dbo.ChiNhanh(TenChiNhanh,DiaChi,SoDienThoai) VALUES
 (N'Dragneel Shop - Chi nhánh 1',N'12 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh','0901234567'),
@@ -453,6 +520,7 @@ VALUES
 INSERT dbo.TaiKhoan(HoTen,Email,SoDienThoai,MatKhauHash,VaiTro,DiaChi) VALUES
 (N'Quản trị Dragneel','admin@dragneel.vn','0900000001',N'AQAAAAIAAYagAAAAEDJciuXP3RJ6eOiw09rV7t3G2vPYATyfssnNayLjGriJJ0qwG0ypGlx8OdYLCM/pTA==','ADMIN',NULL),
 (N'Nhân viên Dragneel','nhanvien@dragneel.vn','0900000002',N'AQAAAAIAAYagAAAAEFt/RvjKAnKxX+njgSzMhejyfNsQqhJwI4aFsqP/kTaV0cpKfFTVXGBS+POGwCCgWQ==','NHANVIEN',NULL),
+(N'Nhân viên Vận chuyển','vanchuyen@dragneel.vn','0909998888',N'AQAAAAIAAYagAAAAEM9lUe8yO5iRlx6K8Ev7V/Z1zsjhu+vVtsvbaYc5tLxmNw0HtEjXq+N1KtR8OoM8oQ==','VANCHUYEN',NULL),
 (N'Nguyễn Thị Lan','lan.nguyen@example.com','0912000001',N'AQAAAAIAAYagAAAAEAXlAC4wR26Zf+GCnI68qOGV1xYvkwsk+tV7hAnB8DqGMTeNWIUbGI5qBTN8DlDcLA==','KHACHHANG',N'25 Hai Bà Trưng, Quận 1, TP. Hồ Chí Minh'),
 (N'Trần Quốc Minh','minh.tran@example.com','0912000002',N'AQAAAAIAAYagAAAAELx5autQsMU3Uuh8r5OGbSrF2rukpHsw9+VcoheEXjJlTz182vxTX8CuzSh9K1kSQQ==','KHACHHANG',N'88 Cách Mạng Tháng 8, Quận 3, TP. Hồ Chí Minh'),
 (N'Lê Phương Thảo','thao.le@example.com','0912000003',N'AQAAAAIAAYagAAAAEP8Z+Hnv/cqh+Wec9jUCyw13FlgwfVbFE0ChiSMYmoeRKC+W9XS+Xz4QaZJe22KbKA==','KHACHHANG',NULL),
@@ -646,27 +714,38 @@ GO
 -- Kiểm tra: sản phẩm còn dùng hình cũ (.svg) hoặc chưa có hình
 SELECT MaSanPham, TenSanPham, DuongDanAnh FROM dbo.SanPham
 WHERE DuongDanAnh IS NULL OR DuongDanAnh NOT LIKE N'/images/san-pham/%';
---------------------------------------
--- Chọn database của ứng dụng trong SSMS trước khi chạy.
-IF OBJECT_ID(N'dbo.DonThue', N'U') IS NULL
-    THROW 50001, N'Chọn database chứa bảng DonThue rồi chạy lại.', 1;
-IF COL_LENGTH(N'dbo.DonThue', N'KenhThanhToan') IS NULL
-    ALTER TABLE dbo.DonThue ADD KenhThanhToan VARCHAR(8) NULL
-        CHECK (KenhThanhToan IN ('MOMO','MB'));
-----------------------------------------------
-SET XACT_ABORT ON;
-BEGIN TRANSACTION;
-IF COL_LENGTH('dbo.DonThue','KenhThanhToan') IS NULL
-    ALTER TABLE dbo.DonThue ADD KenhThanhToan varchar(8) NULL;
-DECLARE @drop nvarchar(max)=N'';
-SELECT @drop+=N'ALTER TABLE dbo.DonThue DROP CONSTRAINT '+QUOTENAME(name)+N';' FROM sys.check_constraints
-WHERE parent_object_id=OBJECT_ID('dbo.DonThue') AND
- (parent_column_id=COLUMNPROPERTY(OBJECT_ID('dbo.DonThue'),'KenhThanhToan','ColumnId') OR name='CK_Don_Kenh');
-EXEC (@drop);
-EXEC ('ALTER TABLE dbo.DonThue ADD CONSTRAINT CK_Don_Kenh CHECK (KenhThanhToan IN (''MB'',''MOMO'',''VNPAY'',''SEPAY''))');
-IF OBJECT_ID('dbo.SepayReceipt','U') IS NULL
-    CREATE TABLE dbo.SepayReceipt (
-        TransactionId bigint PRIMARY KEY, OrderNumber int NOT NULL, Amount decimal(18,2) NOT NULL,
-        Matched bit NOT NULL, ReceivedAt datetime2 NOT NULL DEFAULT SYSUTCDATETIME()
-    );
-COMMIT;
+GO
+
+-- Seed đánh giá mẫu 1-5 sao cho toàn bộ sản phẩm (điểm trung bình 4.1 - 4.9 sao)
+IF NOT EXISTS (SELECT 1 FROM dbo.DanhGiaSanPham)
+BEGIN
+    DECLARE @tkKh INT = (SELECT TOP 1 MaTaiKhoan FROM dbo.TaiKhoan WHERE VaiTro = 'KHACHHANG' ORDER BY MaTaiKhoan);
+    IF @tkKh IS NOT NULL
+    BEGIN
+        ;WITH SpDistinct AS (
+            SELECT MIN(MaSanPham) AS MaSanPham, TenSanPham,
+                   ROW_NUMBER() OVER (ORDER BY MIN(MaSanPham)) AS Rn
+            FROM dbo.SanPham WHERE TrangThai = 1 GROUP BY TenSanPham
+        ),
+        MauDanhGia AS (
+            SELECT * FROM (VALUES
+                (1, 5, N'Váy lên phom cực kỳ tôn dáng, ren mềm mịn và rất nhẹ khi di chuyển suốt buổi tiệc.'),
+                (2, 5, N'Đội ngũ Dragneel chỉnh eo vừa khít, giao hàng đúng hẹn và đóng gói rất chỉn chu.'),
+                (3, 5, N'Trang phục mới tinh, thơm tho, lên hình cưới ngoài trời cực kỳ lung linh!'),
+                (4, 5, N'Chất liệu cao cấp hơn mong đợi, nhân viên tư vấn nhiệt tình và hỗ trợ thử đồ chu đáo.'),
+                (5, 5, N'Mặc cả ngày lễ vẫn rất thoải mái, đường may tỉ mỉ chuẩn atelier.'),
+                (6, 4, N'Thiết kế đẹp, sang trọng đúng chất cổ tích. Nên đặt lịch trước 1 tuần để giữ đúng size.'),
+                (7, 4, N'Phom dáng chuẩn, màu sắc lên ảnh rất dịu mắt, giao nhận tận nơi tiện lợi.'),
+                (8, 3, N'Mẫu đẹp nhưng phần tùng hơi dài so với chiều cao của mình, may mà shop hỗ trợ lên gấu kịp.'),
+                (9, 2, N'Hôm nhận hàng hơi sát giờ hẹn một chút do kẹt xe, nhưng chất lượng trang phục thì ổn.'),
+                (10, 1, N'Mình đặt nhầm size nên phải gửi yêu cầu đổi hàng, hơi mất công chờ vận chuyển đổi lại.')
+            ) v(Idx, Sao, Nd)
+        )
+        INSERT dbo.DanhGiaSanPham(MaSanPham, MaTaiKhoan, SoSao, NoiDung)
+        SELECT sp.MaSanPham, @tkKh, m.Sao, m.Nd
+        FROM SpDistinct sp CROSS JOIN MauDanhGia m
+        WHERE m.Idx IN (1, 2, 3, 4, 5, 6, 8, 9, 10)
+           OR (sp.Rn % 3 = 0 AND m.Idx = 7);
+    END
+END
+GO

@@ -65,8 +65,13 @@ builder.Services.AddScoped<KhoTrangPhucService>(sp =>
 builder.Services.AddScoped<DonThueService>();
 builder.Services.AddScoped<NhanVienService>();
 builder.Services.AddScoped<ThanhToanNhanVienService>();
+builder.Services.AddScoped<VanChuyenRepository>();
+builder.Services.AddScoped<VanChuyenService>();
+builder.Services.AddScoped<EmailThongBaoService>();
+builder.Services.AddHostedService<LichHenNhacNhoService>();
 var app = builder.Build();
 await DamBaoSchemaDatDon.ChayAsync(app.Services);
+await DamBaoSchemaVanChuyen.ChayAsync(app.Services);
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

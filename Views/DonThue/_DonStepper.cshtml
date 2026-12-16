@@ -1,0 +1,31 @@
+@model (string TrangThai, bool DangGiao)
+@{
+    var (tt, dangGiao) = Model;
+    int buoc = tt switch
+    {
+        "CHO_XAC_NHAN" => 1,
+        "DA_XAC_NHAN" => dangGiao ? 3 : 2,
+        "DANG_THUE" => 4,
+        "HOAN_TAT" => 5,
+        _ => 0
+    };
+    var steps = new[] { "Chờ xác nhận", "Đã xác nhận", "Đang giao", "Đang thuê", "Hoàn tất" };
+}
+@if (tt == "DA_HUY")
+{
+    <div class="lux-stepper-cancelled">Đơn hàng đã được hủy</div>
+}
+else
+{
+    <ol class="lux-stepper" aria-label="Tiến trình đơn hàng">
+        @for (int i = 0; i < steps.Length; i++)
+        {
+            var idx = i + 1;
+            var cls = idx < buoc ? "is-done" : idx == buoc ? "is-active" : "";
+            <li class="@cls">
+                <span class="lux-step-dot">@(idx < buoc ? "✓" : idx.ToString())</span>
+                <span class="lux-step-label">@steps[i]</span>
+            </li>
+        }
+    </ol>
+}

@@ -1,0 +1,73 @@
+@using System
+@using System.Collections.Generic
+@{
+    var cn = ViewBag.ChiNhanh as List<Dictionary<string, object?>> ?? new();
+    var sp = ViewBag.SanPham as List<Dictionary<string, object?>> ?? new();
+    var selectedSp = Convert.ToString(ViewBag.SelectedSanPham) ?? "";
+    var minLocal = DateTime.UtcNow.AddHours(7).ToString("yyyy-MM-ddTHH:mm");
+    string V(Dictionary<string, object?> x, string k) => Convert.ToString(x.GetValueOrDefault(k)) ?? "";
+}
+<div class="lux-modal-head">
+    <div style="display:flex;align-items:center;gap:14px;">
+        <span class="lux-wax-seal" aria-hidden="true">✦<small>BOOK</small></span>
+        <div>
+            <span class="eyebrow" style="margin-bottom:2px;">DRAGNEEL · FITTING APPOINTMENT</span>
+            <h2>Đặt lịch thử đồ</h2>
+        </div>
+    </div>
+    <button type="button" class="lux-modal-close" data-lux-close aria-label="Đóng">×</button>
+</div>
+<div class="lux-modal-body">
+    <p style="margin:0;font-size:13px;opacity:.85;">Chọn trang phục, chi nhánh và khung giờ từ 08:00 – 20:00 để Dragneel chuẩn bị riêng cho bạn. <b style="color:var(--lux-gold-dark);">@(DateTime.UtcNow.AddHours(7).Hour < 20 ? $"Hôm nay còn nhận lịch đến 20:00 (còn {Math.Max(1, 20 - DateTime.UtcNow.AddHours(7).Hour)} giờ phục vụ)." : "Đã hết giờ hôm nay, bạn hãy chọn từ 08:00 ngày mai nhé.")</b></p>
+    <form asp-controller="LichHen" asp-action="Create" asp-area="" method="post">
+        <div class="form-grid">
+            <div class="field full">
+                <label for="bm-sp">Trang phục muốn thử</label>
+                <select id="bm-sp" name="maSanPham" required>
+                    <option value="">-- Chọn trang phục --</option>
+                    @foreach (var item in sp)
+                    {
+                        var id = V(item, "MaSanPham");
+                        if (id == selectedSp)
+                        {
+                            <option value="@id" selected>@V(item, "TenSanPham") (Size @V(item, "KichThuoc"))</option>
+                        }
+                        else
+                        {
+                            <option value="@id">@V(item, "TenSanPham") (Size @V(item, "KichThuoc"))</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="field full">
+                <label for="bm-cn">Chi nhánh showroom</label>
+                <select id="bm-cn" name="maChiNhanh" required>
+                    @foreach (var branch in cn)
+                    {
+                        <option value="@V(branch, "MaChiNhanh")">@V(branch, "TenChiNhanh") · @V(branch, "DiaChi")</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="bm-ten">Họ và tên liên hệ</label>
+                <input id="bm-ten" name="hoTenLienHe" maxlength="100" value="@(User.Identity?.Name ?? "")" required />
+            </div>
+            <div class="field">
+                <label for="bm-sdt">Số điện thoại</label>
+                <input id="bm-sdt" name="soDienThoaiLienHe" type="tel" maxlength="20" placeholder="09xxxxxxxx" required />
+            </div>
+            <div class="field full">
+                <label for="bm-gio">Ngày &amp; giờ thử đồ (08:00 – 20:00)</label>
+                <input id="bm-gio" name="thoiDiemHen" type="datetime-local" min="@minLocal" required />
+            </div>
+            <div class="field full">
+                <label for="bm-gc">Ghi chú (số đo, kiểu dáng mong muốn...)</label>
+                <textarea id="bm-gc" name="ghiChu" maxlength="2000" rows="2" placeholder="Tùy chọn..."></textarea>
+            </div>
+        </div>
+        <div class="form-actions" style="justify-content:flex-end;">
+            <button type="button" class="btn" data-lux-close>Hủy</button>
+            <button type="submit" class="btn primary">Xác nhận đặt lịch</button>
+        </div>
+    </form>
+</div>

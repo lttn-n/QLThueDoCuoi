@@ -1,18 +1,47 @@
-@* Footer dùng chung. Địa chỉ + link mạng xã hội là minh họa; nhóm thay bằng thông tin thật của chi nhánh (bảng ChiNhanh). *@
-<footer class="dragneel-footer"><div class="container dragneel-footer-grid">
-<div><div class="dragneel-footer-logo">Dragneel</div><p>Trang phục cho ngày trọng đại.<br />Trải nghiệm thuê dành riêng cho bạn.</p>
-<div class="ft-social" aria-label="Liên hệ Dragneel">
-<a class="ft-soc" style="--c:#1877F2" href="https://facebook.com/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook">@await Html.PartialAsync("_Icon", "facebook")</a>
-<a class="ft-soc" style="--c:linear-gradient(45deg,#f9a03f,#e1306c,#833ab4)" href="https://instagram.com/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">@await Html.PartialAsync("_Icon", "instagram")</a>
-<a class="ft-soc" style="--c:#0068FF" href="https://zalo.me/" target="_blank" rel="noopener" aria-label="Zalo" title="Zalo">@await Html.PartialAsync("_Icon", "zalo")</a>
-<a class="ft-soc" style="--c:linear-gradient(45deg,#00b2ff,#a033ff)" href="https://m.me/" target="_blank" rel="noopener" aria-label="Messenger" title="Messenger">@await Html.PartialAsync("_Icon", "messenger")</a>
-</div></div>
-<div><h4>Khám phá</h4><a href="@Url.Action("Index", "SanPham", new { area = "", category = "Váy cưới" })">Váy cưới</a><a href="@Url.Action("Index", "SanPham", new { area = "", category = "Áo dài" })">Áo dài</a><a href="@Url.Action("Index", "SanPham", new { area = "", category = "Vest chú rể" })">Vest chú rể</a><a href="@Url.Action("Index", "SanPham", new { area = "", category = "Phụ kiện" })">Phụ kiện</a></div>
-<div><h4>Đồng hành cùng bạn</h4><a href="@Url.Action("Guide", "Home", new { area = "" })">Hướng dẫn thuê</a><a href="@Url.Action("Guide", "Home", new { area = "" })#chinh-sach">Chính sách thuê</a><a href="@Url.Action("Create", "LichHen", new { area = "", maSanPham = 1 })">Đặt lịch thử đồ</a><a href="@Url.Action("Profile", "TaiKhoan", new { area = "" })">Tài khoản của tôi</a></div>
-<div><h4>Ghé thăm Dragneel</h4>
-<span class="ft-line">@await Html.PartialAsync("_Icon", "store")Showroom Dragneel</span>
-<span class="ft-line">@await Html.PartialAsync("_Icon", "pin")86 Nguyễn Huệ, TP.HCM</span>
-<span class="ft-line">@await Html.PartialAsync("_Icon", "sparkle")Tư vấn trang phục</span>
-<a class="ft-line" href="@Url.Action("Create", "LichHen", new { area = "", maSanPham = 1 })">@await Html.PartialAsync("_Icon", "calendar")Đặt lịch trước khi đến</a></div>
-</div>
-<div class="container dragneel-footer-bottom"><span>© @DateTime.Now.Year Dragneel Wedding Rental</span><span>Trân trọng từng khoảnh khắc của bạn.</span></div></footer>
+@* Footer dùng chung với bản đồ ghim 140 Lê Trọng Tấn, Tân Phú, TP.HCM và huy hiệu thanh toán. *@
+<footer class="dragneel-footer">
+    <div class="container dragneel-footer-grid">
+        <div>
+            <div class="dragneel-footer-logo">Dragneel</div>
+            <p>Trang phục cho ngày trọng đại.<br />Trải nghiệm thuê váy cưới, áo dài &amp; vest cao cấp dành riêng cho bạn.</p>
+            <span class="ft-line">@await Html.PartialAsync("_Icon", "pin")140 Lê Trọng Tấn, P. Tây Thạnh, Q. Tân Phú, TP.HCM</span>
+            <span class="ft-line">@await Html.PartialAsync("_Icon", "store")Hotline: 1900 6868 · 0901 234 567</span>
+            <span class="ft-line" data-live-hours>Giờ mở cửa: 08:00 – 20:00</span>
+            <span class="ft-line">@await Html.PartialAsync("_Icon", "sparkle")cskh@dragneel.vn</span>
+            <div class="ft-social" aria-label="Liên hệ Dragneel">
+                <a class="ft-soc" style="--c:#1877F2" href="https://facebook.com/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook">@await Html.PartialAsync("_Icon", "facebook")</a>
+                <a class="ft-soc" style="--c:linear-gradient(45deg,#f9a03f,#e1306c,#833ab4)" href="https://instagram.com/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">@await Html.PartialAsync("_Icon", "instagram")</a>
+                <a class="ft-soc" style="--c:#0068FF" href="https://zalo.me/" target="_blank" rel="noopener" aria-label="Zalo" title="Zalo">@await Html.PartialAsync("_Icon", "zalo")</a>
+                <a class="ft-soc" style="--c:linear-gradient(45deg,#00b2ff,#a033ff)" href="https://m.me/" target="_blank" rel="noopener" aria-label="Messenger" title="Messenger">@await Html.PartialAsync("_Icon", "messenger")</a>
+            </div>
+        </div>
+        <div>
+            <h4>Khám phá</h4>
+            <a href="@Url.Action("Index", "SanPham", new { area = "", category = "Váy cưới" })">Váy cưới</a>
+            <a href="@Url.Action("Index", "SanPham", new { area = "", category = "Áo dài" })">Áo dài</a>
+            <a href="@Url.Action("Index", "SanPham", new { area = "", category = "Vest chú rể" })">Vest chú rể</a>
+            <a href="@Url.Action("Index", "SanPham", new { area = "", category = "Phụ kiện" })">Phụ kiện</a>
+        </div>
+        <div>
+            <h4>Đồng hành cùng bạn</h4>
+            <a href="@Url.Action("Guide", "Home", new { area = "" })">Hướng dẫn thuê</a>
+            <a href="@Url.Action("Guide", "Home", new { area = "" })#chinh-sach">Chính sách thuê</a>
+            <a href="@Url.Action("Create", "LichHen", new { area = "", maSanPham = 1 })">Đặt lịch thử đồ</a>
+            <a href="@Url.Action("Profile", "TaiKhoan", new { area = "" })">Tài khoản của tôi</a>
+        </div>
+        <div>
+            <h4>Bản đồ cửa hàng</h4>
+            <div class="ft-map-wrap">
+                <iframe title="Bản đồ Dragneel - 140 Lê Trọng Tấn, Tân Phú, TP.HCM"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        src="https://maps.google.com/maps?q=140%20L%C3%AA%20Tr%E1%BB%8Dng%20T%E1%BA%A5n,%20T%C3%A2y%20Th%E1%BA%A1nh,%20T%C3%A2n%20Ph%C3%BA,%20H%E1%BB%93%20Ch%C3%AD%20Minh&t=&z=16&ie=UTF8&iwloc=&output=embed">
+                </iframe>
+            </div>
+        </div>
+    </div>
+    <div class="container dragneel-footer-bottom">
+        <span>© @DateTime.Now.Year Dragneel Wedding Rental · 140 Lê Trọng Tấn, Tân Phú, TP.HCM</span>
+        <span>Trân trọng từng khoảnh khắc của bạn. <button type="button" class="lux-replay-btn" data-replay-palace title="Mở lại màn Hoàng cung">♛ Hoàng cung</button></span>
+    </div>
+</footer>

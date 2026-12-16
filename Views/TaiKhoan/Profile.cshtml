@@ -12,7 +12,25 @@
 </div>
 </div>
 <div asp-validation-summary="ModelOnly" class="alert error" role="alert"></div>
-<section class="card">
+
+<p class="lux-royal-greet" style="margin-bottom:14px;">✦ Chào mừng <strong>@Model.HoSo.HoTen</strong> — chúc bạn ngày trọng đại thật trọn vẹn như cổ tích.</p>
+
+<section class="card lux-countdown-card" data-wedding-countdown style="margin-bottom:16px;">
+    <div class="lux-countdown">
+        <label for="lux-wedding-date">Ngày cưới dự kiến của bạn</label>
+        <div class="lux-cd-row">
+            <input type="date" id="lux-wedding-date" />
+            <strong data-cd-result>Chọn ngày để đếm ngược</strong>
+        </div>
+    </div>
+</section>
+
+<div class="tabs" role="tablist" aria-label="Hồ sơ">
+    <button type="button" class="is-active" data-profile-tab="info">Thông tin cá nhân</button>
+    <button type="button" data-profile-tab="pass">Đổi mật khẩu</button>
+</div>
+
+<section class="card" data-profile-pane="info">
 <h2>Thông tin cá nhân</h2>
 <p class="account-meta">Thành viên từ <b>@Model.NgayThamGia.ToString("dd/MM/yyyy")</b></p>
 <form asp-controller="TaiKhoan" asp-action="CapNhatHoSo" asp-area="" method="post">
@@ -44,7 +62,7 @@
 </div>
 </form>
 </section>
-<section class="card">
+<section class="card" data-profile-pane="pass" hidden>
 <h2>Đổi mật khẩu</h2>
 <form asp-controller="TaiKhoan" asp-action="DoiMatKhau" asp-area="" method="post">
 <div class="form-grid">
@@ -82,3 +100,27 @@
 </section>
 </div>
 </div>
+@section scripts {
+<script>
+document.querySelectorAll('[data-profile-tab]').forEach(btn => btn.addEventListener('click', () => {
+    const t = btn.dataset.profileTab;
+    document.querySelectorAll('[data-profile-tab]').forEach(b => b.classList.toggle('is-active', b === btn));
+    document.querySelectorAll('[data-profile-pane]').forEach(p => { p.hidden = p.dataset.profilePane !== t; });
+}));
+(() => {
+    const inp = document.getElementById('lux-wedding-date');
+    const out = document.querySelector('[data-cd-result]');
+    if (!inp || !out) return;
+    const render = () => {
+        if (!inp.value) { out.textContent = 'Chọn ngày để đếm ngược'; return; }
+        localStorage.setItem('dragneel:weddingDate', inp.value);
+        const diff = Math.ceil((new Date(inp.value) - new Date().setHours(0,0,0,0)) / 86400000);
+        out.textContent = diff > 0 ? `Còn ${diff} ngày đến ngày trọng đại ✦` : diff === 0 ? 'Hôm nay là ngày trọng đại! ✦' : 'Ngày cưới đã qua';
+    };
+    const saved = localStorage.getItem('dragneel:weddingDate');
+    if (saved) inp.value = saved;
+    inp.addEventListener('change', render);
+    render();
+})();
+</script>
+}

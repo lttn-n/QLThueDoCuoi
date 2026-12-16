@@ -12,16 +12,43 @@
 <a href="@Url.Action("Index", "Home", new { area = "" })">Trang chủ</a> <span>/</span> <a href="@Url.Action("Index", "SanPham", new { area = "" })">Sản phẩm</a> <span>/</span> @Model.TenLoai / @Model.Ten</div>
 <div class="detail-grid">
 <div>
-@if (anhChinh is not null) { <img class="gallery-main" src="@anhChinh" alt="@Model.Ten" onerror="this.remove()" /> }
+@if (anhChinh is not null)
+{
+    <div class="lux-detail-photo-wrap">
+        <img class="gallery-main" src="@anhChinh" alt="@Model.Ten" onerror="this.remove()" />
+        <span class="lux-signature-seal">✦ Signature Atelier</span>
+    </div>
+}
 <div class="gallery-thumbs">
 @if (anhChinh is not null) { <img src="@anhChinh" alt="@Model.Ten" onerror="this.remove()" /> }
 @foreach (var a in Model.AnhPhu) { <img src="@Url.Content("~" + a)" alt="@Model.Ten" loading="lazy" onerror="this.remove()" /> }
 </div>
 </div>
 <div class="detail-copy">
-<span class="eyebrow">DRAGNEEL SIGNATURE</span>
-<h1>@Model.Ten</h1>
+<div class="lux-edition-row">
+    <span class="eyebrow">DRAGNEEL SIGNATURE</span>
+    <span class="lux-edition-tag">DRG · ROYAL EDITION #@Model.MaSanPham.ToString("D3")</span>
+</div>
+<div class="lux-detail-title-row">
+    <h1>@Model.Ten</h1>
+    <button type="button" class="lux-share-icon" data-share-product aria-label="Chia sẻ mẫu này" title="Chia sẻ mẫu này">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+        <span class="lux-share-tip" data-share-tip hidden>Đã chép link!</span>
+    </button>
+</div>
+@{
+    var loaiLower = Model.TenLoai.ToLowerInvariant();
+    var quote = loaiLower.Contains("áo dài")
+        ? "“Nét duyên Á Đông hòa quyện cùng ánh vàng son hoàng triều trong ngày rước dâu.”"
+        : loaiLower.Contains("vest")
+            ? "“Phong thái quân vương lịch lãm, sánh bước cùng nàng thơ trong lễ đường.”"
+            : loaiLower.Contains("phụ kiện")
+                ? "“Điểm nhấn lấp lánh hoàn thiện giấc mơ cổ tích trọn vẹn từng khoảnh khắc.”"
+                : "“Tựa ánh trăng đầu hạ trong đêm vũ hội hoàng gia — thanh khiết và lộng lẫy.”";
+}
+<p class="lux-fairytale-quote">@quote</p>
 <div class="rating">@Model.TenLoai@(string.IsNullOrEmpty(Model.Nhan) ? "" : " · " + Model.Nhan)</div>
+<div class="lux-live-interest">✦ Mẫu đang được nhiều cô dâu đặt lịch thử tuần này</div>
 <div class="detail-price">@if (Model.GiaGoc is not null) { <s>@Tien(Model.GiaGoc.Value)</s> } @Tien(Model.GiaThue) <small>/ gói @Model.SoNgayGoi ngày</small>
 </div>
 <p>@(string.IsNullOrWhiteSpace(Model.MoTa) ? "Phom dáng thanh lịch, chất liệu nhẹ và những đường nét mềm mại dành cho ngày trọng đại." : Model.MoTa)</p>
@@ -30,6 +57,7 @@
 <div class="size-group" data-size-group>
 @foreach (var size in Model.CacSize) { <button type="button" aria-pressed="false">@size.KichThuoc</button> }
 </div>
+<small id="lux-size-stock" data-stock-product="@Model.MaSanPham" style="display:block;margin-top:8px;color:var(--lux-gold-dark);font-weight:600;"></small>
 </div>
 <form id="dat-thue" method="post" action="@Url.Action("Them", "GioThue", new { area = "" })" data-add-cart data-check-url="@Url.Action("KiemTraNgay", "SanPham", new { area = "" })" data-auth="@(User.IsInRole("KHACHHANG") ? "1" : "0")" data-login-url="@Url.Action("Login", "TaiKhoan", new { area = "", returnUrl = Context.Request.Path + Context.Request.QueryString })"
  data-today="@homNay.ToString("yyyy-MM-dd")" data-goi="@Model.SoNgayGoi" data-max="@Model.SoNgayToiDa" data-gia="@Model.GiaThue.ToString(iv)" data-them="@Model.GiaNgayThem.ToString(iv)">
@@ -74,22 +102,87 @@
 </svg>
 <span>Tiền cọc: @Tien(Model.TienCoc)/bộ. Lịch thử đồ và đơn thuê được theo dõi riêng.</span>
 </div>
-<details class="option">
-<summary>Mô tả & chất liệu +</summary>
-<p>@(string.IsNullOrWhiteSpace(Model.ChatLieu) ? "Đối chiếu size trước khi đặt thuê." : "Chất liệu: " + Model.ChatLieu + ". Màu: " + Model.MauSac + ". Đối chiếu size trước khi đặt thuê.")</p>
+<details class="option lux-accordion">
+<summary>Mô tả &amp; chất liệu <span class="lux-chev" aria-hidden="true">⌄</span></summary>
+<p>@(string.IsNullOrWhiteSpace(Model.MoTa) ? "" : Model.MoTa + " ")@(string.IsNullOrWhiteSpace(Model.ChatLieu) ? "Đối chiếu size trước khi đặt thuê." : "Chất liệu: " + Model.ChatLieu + ". Màu: " + Model.MauSac + ". Đối chiếu size trước khi đặt thuê.")</p>
 </details>
-<details class="option">
-<summary>Chính sách đặt cọc +</summary>
+<details class="option lux-accordion">
+<summary>Chính sách đặt cọc <span class="lux-chev" aria-hidden="true">⌄</span></summary>
 <p>Cọc được theo dõi riêng và hoàn sau khi kiểm tra đồ, đối chiếu các khoản phí.</p>
 </details>
-<details class="option">
-<summary>Giao nhận & hoàn trả +</summary>
+<details class="option lux-accordion">
+<summary>Giao nhận &amp; hoàn trả <span class="lux-chev" aria-hidden="true">⌄</span></summary>
 <p>Nhận tại showroom hoặc đăng ký giao tận nơi khi đặt thuê.</p>
 </details>
+<div style="margin-top:14px;">
+    <button type="button" class="lux-wish-add" data-open-size-advisor>Tư vấn chọn size</button>
+</div>
+
+<section class="lux-detail-extra" id="lux-avail-cal" data-cal-product="@Model.MaSanPham">
+    <h3>Lịch trống theo tháng</h3>
+    <div class="lux-cal-head">
+        <button type="button" class="btn small" data-cal-prev>‹ Tháng trước</button>
+        <strong data-cal-title>Đang tải...</strong>
+        <button type="button" class="btn small" data-cal-next>Tháng sau ›</button>
+    </div>
+    <div class="lux-cal-grid" data-cal-grid></div>
+    <small style="display:block;margin-top:6px;opacity:.75;">Ô tô đỏ nhạt là ngày đã có lịch giữ chỗ; ô sáng là ngày còn trống.</small>
+</section>
+
+<section class="lux-detail-extra" id="lux-reviews" data-review-product="@Model.MaSanPham">
+    <h3>Đánh giá &amp; Feedback của khách hàng</h3>
+    <div class="lux-quick-filters" style="margin-bottom:12px;" data-review-filters>
+        <button type="button" class="lux-qf-btn is-active" data-rev-star="ALL">Tất cả</button>
+        <button type="button" class="lux-qf-btn" data-rev-star="5">5 ★</button>
+        <button type="button" class="lux-qf-btn" data-rev-star="4">4 ★</button>
+        <button type="button" class="lux-qf-btn" data-rev-star="3">3 ★</button>
+        <button type="button" class="lux-qf-btn" data-rev-star="2">2 ★</button>
+        <button type="button" class="lux-qf-btn" data-rev-star="1">1 ★</button>
+    </div>
+    <div id="lux-review-list" class="lux-review-list"><p style="opacity:.75;">Đang tải đánh giá...</p></div>
+    @if (ViewBag.CoTheDanhGia is true)
+    {
+        <form id="lux-review-form" class="lux-review-form">
+            <div class="lux-star-picker" role="radiogroup" aria-label="Chọn số sao">
+                <label><input type="radio" name="soSao" value="5" checked /> 5 ★</label>
+                <label><input type="radio" name="soSao" value="4" /> 4 ★</label>
+                <label><input type="radio" name="soSao" value="3" /> 3 ★</label>
+                <label><input type="radio" name="soSao" value="2" /> 2 ★</label>
+                <label><input type="radio" name="soSao" value="1" /> 1 ★</label>
+            </div>
+            <textarea name="noiDung" rows="2" maxlength="1000" placeholder="Chia sẻ cảm nhận của bạn về chất liệu, phom dáng..." required></textarea>
+            <button type="submit" class="btn primary small">Gửi feedback</button>
+        </form>
+    }
+    else
+    {
+        <p style="font-size:13px;margin-top:8px;opacity:.75;">Chỉ khách hàng đã thuê mẫu trang phục này mới có thể gửi đánh giá.</p>
+    }
+</section>
 </div>
 </div>
+@{
+    var lienQuan = ViewBag.LienQuan as List<QLThueDoCuoi.ViewModels.TheSanPhamViewModel> ?? new();
+}
+@if (lienQuan.Count > 0)
+{
+    <section class="dragneel-section" style="padding:40px 0 12px;">
+        <div class="dragneel-section-head">
+            <div>
+                <p class="dragneel-kicker">Gợi ý dành cho bạn</p>
+                <h2>Có thể bạn cũng thích</h2>
+            </div>
+        </div>
+        <div class="dragneel-product-grid">
+            @foreach (var item in lienQuan)
+            {
+                @await Html.PartialAsync("_TheSanPham", item)
+            }
+        </div>
+    </section>
+}
 </div>
 
 @section styles { <link rel="stylesheet" href="@Url.Content("~/css/home.css")" /><link rel="stylesheet" href="@Url.Content("~/css/san-pham.css")" /> }
 
-@section scripts { <script src="~/js/add-to-cart.js" asp-append-version="true"></script> }
+@section scripts { <script src="~/js/add-to-cart.js" asp-append-version="true"></script><script src="~/js/san-pham-lux.js" asp-append-version="true"></script> }

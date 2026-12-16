@@ -1,0 +1,526 @@
+@{
+    ViewBag.Title = "Chi tiết đơn vận chuyển";
+    ViewBag.PageKey = "vc_deliver";
+    var order = ViewBag.Order as Dictionary<string, object?> ?? new Dictionary<string, object?>();
+    var chiTiet = ViewBag.ChiTiet as List<Dictionary<string, object?>> ?? new List<Dictionary<string, object?>>();
+    var lichSu = ViewBag.LichSuVanChuyen as List<Dictionary<string, object?>> ?? new List<Dictionary<string, object?>>();
+    var loTrinh = ViewBag.LoTrinh as List<Dictionary<string, object?>> ?? new List<Dictionary<string, object?>>();
+    var maDon = Convert.ToInt32(order["MaDonThue"]);
+    var ttDon = Convert.ToString(order["TrangThai"]);
+    var hinhThuc = Convert.ToString(order["HinhThucNhan"]);
+    var returnUrl = Url.Action("Details", "DonVanChuyen", new { area = "VanChuyen", id = maDon });
+
+    var giaoDangChay = lichSu.FirstOrDefault(x => Convert.ToString(x["LoaiNhiemVu"]) == "GIAO_HANG" && Convert.ToString(x["TrangThai"]) == "DANG_THUC_HIEN");
+    var thuHoiDangChay = lichSu.FirstOrDefault(x => Convert.ToString(x["LoaiNhiemVu"]) == "THU_HOI" && Convert.ToString(x["TrangThai"]) == "DANG_THUC_HIEN");
+}
+
+@functions {
+    string TenTrangThaiDon(object? v) => Convert.ToString(v) switch
+    {
+        "CHO_XAC_NHAN" => "Chờ xác nhận",
+        "DA_XAC_NHAN" => "Đã xác nhận",
+        "DANG_THUE" => "Đang thuê",
+        "HOAN_TAT" => "Hoàn tất",
+        "DA_HUY" => "Đã hủy",
+        "GIU_CHO" => "Giữ chỗ",
+        "DA_GIAO" => "Đã giao",
+        "DA_TRA" => "Đã trả",
+        _ => Convert.ToString(v) ?? ""
+    };
+
+    string TenLoaiVc(object? v) => Convert.ToString(v) switch
+    {
+        "GIAO_HANG" => "Giao hàng",
+        "THU_HOI" => "Thu hồi trả hàng",
+        "DOI_HANG" => "Đổi hàng",
+        _ => Convert.ToString(v) ?? ""
+    };
+
+    string TenTrangThaiVc(object? v) => Convert.ToString(v) switch
+    {
+        "CHO_XU_LY" => "Chờ xử lý",
+        "DANG_THUC_HIEN" => "Đang thực hiện",
+        "HOAN_THANH" => "Hoàn thành",
+        "THAT_BAI" => "Thất bại",
+        "DA_HUY" => "Đã hủy",
+        _ => Convert.ToString(v) ?? ""
+    };
+
+    string Ngay(object? v) => v is DateTime d ? d.ToString("dd/MM/yyyy") : "—";
+    string NgayGio(object? v) => v is DateTime d ? d.AddHours(7).ToString("dd/MM/yyyy HH:mm") : "—";
+    string Tien(object? v) => v is null or DBNull
+        ? "0 đ"
+        : Convert.ToDecimal(v).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) + " đ";
+}
+
+<div class="lux-screen-only">
+<div class="page-head">
+    <div>
+        <span class="eyebrow">DRAGNEEL / VẬN CHUYỂN</span>
+        <h1>Đơn thuê #@maDon</h1>
+        <p>
+            Khách: <b>@(order["TenNguoiNhan"])</b> · @(order["SoDienThoaiNhan"])
+            · Trạng thái: <b>@TenTrangThaiDon(ttDon)</b>
+        </p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string err)
+{
+    <p class="my-error" role="alert">@err</p>
+}
+@if (TempData["Success"] is string ok)
+{
+    <p class="my-success" role="status">@ok</p>
+}
+
+<p>
+    <a class="btn small" href="@Url.Action("GiaoHang", "DonVanChuyen", new { area = "VanChuyen" })">Danh sách giao</a>
+    <a class="btn small" href="@Url.Action("ThuHoi", "DonVanChuyen", new { area = "VanChuyen" })">Danh sách thu hồi</a>
+    <a class="btn small" href="@Url.Action("DoiHang", "DonVanChuyen", new { area = "VanChuyen" })">Danh sách đổi hàng</a>
+    <button type="button" class="btn small primary" onclick="window.print()">In phiếu giao nhận</button>
+</p>
+
+<section style="margin:1rem 0;padding:1rem;border:1px solid currentColor;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+    <div>
+        <p style="margin:.2rem 0;"><b>Hình thức nhận:</b> @(hinhThuc == "GIAOHANG" ? "Giao tận nơi" : "Nhận tại cửa hàng")</p>
+        <p style="margin:.2rem 0;"><b>Địa chỉ:</b> @(order.GetValueOrDefault("DiaChiNhan") ?? order.GetValueOrDefault("DiaChiChiNhanh") ?? "—")</p>
+        <p style="margin:.2rem 0;"><b>Thanh toán:</b> @(Convert.ToString(order["PhuongThucThanhToan"]) == "CHUYENKHOAN" ? "Chuyển khoản" : "Tiền mặt") · Phí giao nhận: @Tien(order["PhiGiaoNhan"])</p>
+        @if (!string.IsNullOrWhiteSpace(Convert.ToString(order.GetValueOrDefault("GhiChu"))))
+        {
+            <p style="margin:.2rem 0;"><b>Ghi chú đơn:</b> @(order["GhiChu"])</p>
+        }
+    </div>
+    <img src="https://api.qrserver.com/v1/create-qr-code/?size=84x84&data=@Uri.EscapeDataString($"DRAGNEEL-DON-{maDon}")" alt="QR Đơn #@maDon" style="width:84px;height:84px;border-radius:10px;border:1px solid rgba(140,107,72,.35);background:#fff;padding:4px;" />
+</section>
+
+<h2>Danh sách trang phục trong đơn</h2>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Trang phục</th>
+                <th>Kích cỡ</th>
+                <th>SL</th>
+                <th>Mã bộ xuất kho</th>
+                <th>Ngày nhận</th>
+                <th>Ngày trả dự kiến</th>
+                <th>Tiền thuê</th>
+                <th>Tiền cọc</th>
+                <th>Trạng thái</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in chiTiet)
+            {
+                <tr>
+                    <td>@(item["TenSanPhamKhiThue"])</td>
+                    <td>@(item["KichThuocKhiThue"])</td>
+                    <td>@(item["SoLuong"])</td>
+                    <td>@(item["MaBo"] ?? "Chưa phân bộ")</td>
+                    <td>@Ngay(item["NgayNhan"])</td>
+                    <td>@Ngay(item["NgayTraDuKien"])</td>
+                    <td>@Tien(item["TienThue"])</td>
+                    <td>@Tien(item["TienCoc"])</td>
+                    <td>@TenTrangThaiDon(item["TrangThai"])</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+</div>
+
+<!-- Mẫu in phiếu giao nhận chuẩn A4/A5 -->
+<section class="lux-print-sheet">
+    <div class="lux-ps-head">
+        <div>
+            <h1>DRAGNEEL WEDDING ATELIER</h1>
+            <p>140 Lê Trọng Tấn, P. Tây Thạnh, Q. Tân Phú, TP. Hồ Chí Minh · Hotline: 1900 6868</p>
+        </div>
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=@Uri.EscapeDataString($"DRAGNEEL-DON-{maDon}")" alt="QR" />
+    </div>
+    <h2 class="lux-ps-title">PHIẾU GIAO NHẬN VẬN CHUYỂN #@maDon</h2>
+    <div class="lux-ps-meta">
+        <div><b>Khách hàng:</b> @(order["TenNguoiNhan"])</div>
+        <div><b>Số điện thoại:</b> @(order["SoDienThoaiNhan"])</div>
+        <div><b>Hình thức nhận:</b> @(hinhThuc == "GIAOHANG" ? "Giao tận nơi" : "Nhận tại cửa hàng")</div>
+        <div><b>Thanh toán:</b> @(Convert.ToString(order["PhuongThucThanhToan"]) == "CHUYENKHOAN" ? "Chuyển khoản" : "Tiền mặt")</div>
+        <div style="grid-column:1/-1;"><b>Địa chỉ:</b> @(order.GetValueOrDefault("DiaChiNhan") ?? order.GetValueOrDefault("DiaChiChiNhanh") ?? "—")</div>
+        <div><b>Trạng thái đơn:</b> @TenTrangThaiDon(ttDon)</div>
+        <div><b>Ngày in phiếu:</b> @DateTime.UtcNow.AddHours(7).ToString("dd/MM/yyyy HH:mm")</div>
+    </div>
+    <table class="lux-ps-table">
+        <thead>
+            <tr>
+                <th>Trang phục</th>
+                <th>Size</th>
+                <th>SL</th>
+                <th>Mã bộ</th>
+                <th>Ngày nhận – trả</th>
+                <th>Tiền thuê</th>
+                <th>Tiền cọc</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in chiTiet)
+            {
+                <tr>
+                    <td>@(item["TenSanPhamKhiThue"])</td>
+                    <td>@(item["KichThuocKhiThue"])</td>
+                    <td>@(item["SoLuong"])</td>
+                    <td>@(item["MaBo"] ?? "—")</td>
+                    <td>@Ngay(item["NgayNhan"]) – @Ngay(item["NgayTraDuKien"])</td>
+                    <td>@Tien(item["TienThue"])</td>
+                    <td>@Tien(item["TienCoc"])</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <div class="lux-ps-totals">
+        <span>Phí giao nhận: <b>@Tien(order.GetValueOrDefault("PhiGiaoNhan"))</b></span>
+        <span>Tổng tiền thuê: <b>@Tien(chiTiet.Sum(x => Convert.ToDecimal(x["TienThue"] ?? 0)))</b></span>
+        <span>Tổng tiền cọc: <b>@Tien(chiTiet.Sum(x => Convert.ToDecimal(x["TienCoc"] ?? 0)))</b></span>
+    </div>
+    <div class="lux-ps-signs">
+        <div><b>Khách hàng ký nhận</b><br /><small>(Ký và ghi rõ họ tên)</small></div>
+        <div><b>Nhân viên vận chuyển</b><br /><small>(Ký và ghi rõ họ tên)</small></div>
+    </div>
+</section>
+
+@if (ttDon == "DA_XAC_NHAN" && hinhThuc == "GIAOHANG")
+{
+    <section style="margin:1.2rem 0;padding:1rem;border:1px solid currentColor;border-radius:10px;">
+        <h3 style="margin-top:0;">Thao tác giao hàng cho khách</h3>
+        @if (giaoDangChay is null)
+        {
+            <form class="my-form" asp-action="BatDauGiao" method="post">
+                <input type="hidden" name="maDonThue" value="@maDon" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <label>
+                    Ghi chú nhận giao
+                    <input name="ghiChu" maxlength="1000" placeholder="VD: Xuất kho chi nhánh 1..." />
+                </label>
+                <button type="submit" class="btn primary">Nhận đơn đi giao</button>
+            </form>
+        }
+        else
+        {
+            var maVcGiao = giaoDangChay["MaVanChuyen"];
+            <div style="margin-bottom:1rem;padding:.8rem;border:1px dashed currentColor;border-radius:8px;">
+                <h4 style="margin-top:0;">1. Cập nhật lộ trình theo vị trí / cột mốc</h4>
+                <form class="my-form" asp-action="CapNhatLoTrinh" method="post">
+                    <input type="hidden" name="maVanChuyen" value="@maVcGiao" />
+                    <input type="hidden" name="maDonThue" value="@maDon" />
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <label>
+                        Cột mốc lộ trình
+                        <select name="cotMoc" required>
+                            <option value="Đang lấy hàng tại kho">Đang lấy hàng tại kho</option>
+                            <option value="Đang trung chuyển / Di chuyển">Đang trung chuyển / Di chuyển</option>
+                            <option value="Sắp đến nơi giao">Sắp đến nơi giao (tự động gửi mail cho khách)</option>
+                            <option value="Đã đến nơi giao">Đã đến nơi giao</option>
+                        </select>
+                    </label>
+                    <label style="min-width:220px;">
+                        Vị trí hiện tại
+                        <input name="viTri" maxlength="300" placeholder="VD: Ngã tư Phú Nhuận / Trước cổng nhà khách..." required />
+                    </label>
+                    <label>
+                        Ghi chú
+                        <input name="ghiChu" maxlength="500" placeholder="Ghi chú thêm..." />
+                    </label>
+                    <button type="submit" class="btn primary">Cập nhật vị trí</button>
+                </form>
+            </div>
+
+            <div style="margin-bottom:1rem;padding:.8rem;border:1px dashed currentColor;border-radius:8px;">
+                <h4 style="margin-top:0;">2. Chụp ảnh xác nhận & Hoàn thành giao đơn</h4>
+                <form class="my-form" asp-action="HoanThanhGiao" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="maVanChuyen" value="@maVcGiao" />
+                    <input type="hidden" name="maDonThue" value="@maDon" />
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <label>
+                        Ảnh xác nhận đã giao (bắt buộc)
+                        <input type="file" name="anhXacNhan" accept="image/*" capture="environment" required />
+                    </label>
+                    <label>
+                        Tình trạng hàng khi giao
+                        <input name="tinhTrangHang" maxlength="500" value="Đủ bộ, nguyên vẹn khi giao" />
+                    </label>
+                    <label>
+                        Ghi chú bàn giao
+                        <input name="ghiChu" maxlength="1000" placeholder="Khách đã kiểm tra và ký nhận..." />
+                    </label>
+                    <button type="submit" class="btn primary" data-confirm="Xác nhận khách đã nhận đơn và gửi email hoàn tất?">Xác nhận đã giao đơn</button>
+                </form>
+            </div>
+
+            <form class="my-form" asp-action="BaoGiaoThatBai" method="post">
+                <input type="hidden" name="maVanChuyen" value="@maVcGiao" />
+                <input type="hidden" name="maDonThue" value="@maDon" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <label>
+                    Lý do giao thất bại
+                    <input name="lyDo" maxlength="500" placeholder="Khách không nghe máy, hẹn giao lại..." required />
+                </label>
+                <button type="submit" class="btn">Báo giao thất bại</button>
+            </form>
+        }
+    </section>
+}
+
+@if (ttDon == "DANG_THUE")
+{
+    <section id="xac-nhan-thu-hoi" style="margin:1.2rem 0;padding:1rem;border:1px solid currentColor;border-radius:10px;">
+        <h3 style="margin-top:0;">Thao tác thu hồi / trả hàng</h3>
+        @if (thuHoiDangChay is null)
+        {
+            <form class="my-form" asp-action="BatDauThuHoi" method="post" style="gap:12px;">
+                <input type="hidden" name="maDonThue" value="@maDon" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <label>
+                    Ngày &amp; giờ hẹn khách (bắt buộc)
+                    <input type="datetime-local" name="ngayHen" min="@DateTime.UtcNow.AddHours(7).ToString("yyyy-MM-ddTHH:mm")" required />
+                </label>
+                <label style="flex:1;min-width:240px;">
+                    Ghi chú thông báo gửi khách (bắt buộc)
+                    <input name="ghiChu" maxlength="1000" placeholder="VD: Shipper sẽ tới nhận lại váy cưới trước 16h..." required />
+                </label>
+                <button type="submit" class="btn primary">Hẹn lịch &amp; Bắt đầu thu hồi</button>
+            </form>
+        }
+        else
+        {
+            <form class="my-form" asp-action="HoanThanhThuHoi" method="post">
+                <input type="hidden" name="maVanChuyen" value="@(thuHoiDangChay["MaVanChuyen"])" />
+                <input type="hidden" name="maDonThue" value="@maDon" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <label>
+                    Phí hư hỏng (nếu có)
+                    <input type="number" name="phiHuHong" min="0" step="1000" value="0" required />
+                </label>
+                <label style="flex:1;min-width:220px;">
+                    Tình trạng trang phục khi thu hồi (hoặc tick checklist bên dưới)
+                    <input id="vc-tinh-trang-input" name="tinhTrangHang" maxlength="500" value="Nguyên vẹn, đủ phụ kiện" required />
+                </label>
+                <div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:12px;font-size:13px;" data-vc-checklist>
+                    <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" value="Đủ phụ kiện" checked /> Đủ phụ kiện</label>
+                    <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" value="Nguyên vẹn không rách/bẩn" checked /> Nguyên vẹn không rách/bẩn</label>
+                    <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" value="Kèm túi bảo quản" /> Kèm túi bảo quản</label>
+                    <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" value="Trả đúng hẹn" /> Trả đúng hẹn</label>
+                </div>
+                <script>
+                (() => {
+                    const box = document.querySelector('[data-vc-checklist]');
+                    const inp = document.getElementById('vc-tinh-trang-input');
+                    if (!box || !inp) return;
+                    const sync = () => {
+                        const vals = [...box.querySelectorAll('input:checked')].map(i => i.value);
+                        if (vals.length) inp.value = vals.join(', ');
+                    };
+                    box.addEventListener('change', sync);
+                })();
+                </script>
+                <label>
+                    Ghi chú
+                    <input name="ghiChu" maxlength="1000" placeholder="Ghi chú thêm..." />
+                </label>
+                <button type="submit" class="btn primary" data-confirm="Xác nhận đã thu hồi toàn bộ đồ về cửa hàng?">Xác nhận thu hồi & Hoàn tất</button>
+            </form>
+        }
+    </section>
+}
+
+<h2>Lộ trình vận chuyển chi tiết</h2>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Thời gian</th>
+                <th>Nghiệp vụ</th>
+                <th>Cột mốc</th>
+                <th>Vị trí</th>
+                <th>Ghi chú</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (loTrinh.Count == 0)
+            {
+                <tr><td colspan="5">Chưa có cột mốc lộ trình nào.</td></tr>
+            }
+            @foreach (var lt in loTrinh)
+            {
+                <tr>
+                    <td>@NgayGio(lt["ThoiGian"])</td>
+                    <td>@TenLoaiVc(lt["LoaiNhiemVu"])</td>
+                    <td><b>@(lt["CotMoc"])</b></td>
+                    <td>@(lt["ViTri"])</td>
+                    <td>@(lt["GhiChu"] ?? "—")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+</div>
+
+<!-- Mẫu in phiếu giao nhận chuẩn A4/A5 -->
+<section class="lux-print-sheet">
+    <div class="lux-ps-head">
+        <div>
+            <h1>DRAGNEEL WEDDING ATELIER</h1>
+            <p>140 Lê Trọng Tấn, P. Tây Thạnh, Q. Tân Phú, TP. Hồ Chí Minh · Hotline: 1900 6868</p>
+        </div>
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=@Uri.EscapeDataString($"DRAGNEEL-DON-{maDon}")" alt="QR" />
+    </div>
+    <h2 class="lux-ps-title">PHIẾU GIAO NHẬN VẬN CHUYỂN #@maDon</h2>
+    <div class="lux-ps-meta">
+        <div><b>Khách hàng:</b> @(order["TenNguoiNhan"])</div>
+        <div><b>Số điện thoại:</b> @(order["SoDienThoaiNhan"])</div>
+        <div><b>Hình thức nhận:</b> @(hinhThuc == "GIAOHANG" ? "Giao tận nơi" : "Nhận tại cửa hàng")</div>
+        <div><b>Thanh toán:</b> @(Convert.ToString(order["PhuongThucThanhToan"]) == "CHUYENKHOAN" ? "Chuyển khoản" : "Tiền mặt")</div>
+        <div style="grid-column:1/-1;"><b>Địa chỉ:</b> @(order.GetValueOrDefault("DiaChiNhan") ?? order.GetValueOrDefault("DiaChiChiNhanh") ?? "—")</div>
+        <div><b>Trạng thái đơn:</b> @TenTrangThaiDon(ttDon)</div>
+        <div><b>Ngày in phiếu:</b> @DateTime.UtcNow.AddHours(7).ToString("dd/MM/yyyy HH:mm")</div>
+    </div>
+    <table class="lux-ps-table">
+        <thead>
+            <tr>
+                <th>Trang phục</th>
+                <th>Size</th>
+                <th>SL</th>
+                <th>Mã bộ</th>
+                <th>Ngày nhận – trả</th>
+                <th>Tiền thuê</th>
+                <th>Tiền cọc</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in chiTiet)
+            {
+                <tr>
+                    <td>@(item["TenSanPhamKhiThue"])</td>
+                    <td>@(item["KichThuocKhiThue"])</td>
+                    <td>@(item["SoLuong"])</td>
+                    <td>@(item["MaBo"] ?? "—")</td>
+                    <td>@Ngay(item["NgayNhan"]) – @Ngay(item["NgayTraDuKien"])</td>
+                    <td>@Tien(item["TienThue"])</td>
+                    <td>@Tien(item["TienCoc"])</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <div class="lux-ps-totals">
+        <span>Phí giao nhận: <b>@Tien(order.GetValueOrDefault("PhiGiaoNhan"))</b></span>
+        <span>Tổng tiền thuê: <b>@Tien(chiTiet.Sum(x => Convert.ToDecimal(x["TienThue"] ?? 0)))</b></span>
+        <span>Tổng tiền cọc: <b>@Tien(chiTiet.Sum(x => Convert.ToDecimal(x["TienCoc"] ?? 0)))</b></span>
+    </div>
+    <div class="lux-ps-signs">
+        <div><b>Khách hàng ký nhận</b><br /><small>(Ký và ghi rõ họ tên)</small></div>
+        <div><b>Nhân viên vận chuyển</b><br /><small>(Ký và ghi rõ họ tên)</small></div>
+    </div>
+</section>
+
+<h2>Lịch sử phiếu vận chuyển</h2>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Phiếu</th>
+                <th>Nghiệp vụ</th>
+                <th>Trạng thái</th>
+                <th>Nhân viên</th>
+                <th>Bắt đầu</th>
+                <th>Hoàn thành</th>
+                <th>Tình trạng / Lý do</th>
+                <th>Ảnh xác nhận</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (lichSu.Count == 0)
+            {
+                <tr><td colspan="8">Chưa có lượt vận chuyển nào cho đơn này.</td></tr>
+            }
+            @foreach (var ls in lichSu)
+            {
+                var anh = Convert.ToString(ls["AnhXacNhan"]);
+                <tr>
+                    <td>#@(ls["MaVanChuyen"])</td>
+                    <td>@TenLoaiVc(ls["LoaiNhiemVu"])</td>
+                    <td>@TenTrangThaiVc(ls["TrangThai"])</td>
+                    <td>@(ls["TenShipper"] ?? "—")</td>
+                    <td>@NgayGio(ls["ThoiDiemBatDau"])</td>
+                    <td>@NgayGio(ls["ThoiDiemHoanThanh"])</td>
+                    <td>@(ls["LyDoThatBai"] ?? ls["TinhTrangHang"] ?? "—")</td>
+                    <td>
+                        @if (!string.IsNullOrWhiteSpace(anh))
+                        {
+                            <a href="@anh" target="_blank"><img src="@anh" alt="Ảnh xác nhận" style="width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid currentColor;" /></a>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+</div>
+
+<!-- Mẫu in phiếu giao nhận chuẩn A4/A5 -->
+<section class="lux-print-sheet">
+    <div class="lux-ps-head">
+        <div>
+            <h1>DRAGNEEL WEDDING ATELIER</h1>
+            <p>140 Lê Trọng Tấn, P. Tây Thạnh, Q. Tân Phú, TP. Hồ Chí Minh · Hotline: 1900 6868</p>
+        </div>
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=@Uri.EscapeDataString($"DRAGNEEL-DON-{maDon}")" alt="QR" />
+    </div>
+    <h2 class="lux-ps-title">PHIẾU GIAO NHẬN VẬN CHUYỂN #@maDon</h2>
+    <div class="lux-ps-meta">
+        <div><b>Khách hàng:</b> @(order["TenNguoiNhan"])</div>
+        <div><b>Số điện thoại:</b> @(order["SoDienThoaiNhan"])</div>
+        <div><b>Hình thức nhận:</b> @(hinhThuc == "GIAOHANG" ? "Giao tận nơi" : "Nhận tại cửa hàng")</div>
+        <div><b>Thanh toán:</b> @(Convert.ToString(order["PhuongThucThanhToan"]) == "CHUYENKHOAN" ? "Chuyển khoản" : "Tiền mặt")</div>
+        <div style="grid-column:1/-1;"><b>Địa chỉ:</b> @(order.GetValueOrDefault("DiaChiNhan") ?? order.GetValueOrDefault("DiaChiChiNhanh") ?? "—")</div>
+        <div><b>Trạng thái đơn:</b> @TenTrangThaiDon(ttDon)</div>
+        <div><b>Ngày in phiếu:</b> @DateTime.UtcNow.AddHours(7).ToString("dd/MM/yyyy HH:mm")</div>
+    </div>
+    <table class="lux-ps-table">
+        <thead>
+            <tr>
+                <th>Trang phục</th>
+                <th>Size</th>
+                <th>SL</th>
+                <th>Mã bộ</th>
+                <th>Ngày nhận – trả</th>
+                <th>Tiền thuê</th>
+                <th>Tiền cọc</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in chiTiet)
+            {
+                <tr>
+                    <td>@(item["TenSanPhamKhiThue"])</td>
+                    <td>@(item["KichThuocKhiThue"])</td>
+                    <td>@(item["SoLuong"])</td>
+                    <td>@(item["MaBo"] ?? "—")</td>
+                    <td>@Ngay(item["NgayNhan"]) – @Ngay(item["NgayTraDuKien"])</td>
+                    <td>@Tien(item["TienThue"])</td>
+                    <td>@Tien(item["TienCoc"])</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <div class="lux-ps-totals">
+        <span>Phí giao nhận: <b>@Tien(order.GetValueOrDefault("PhiGiaoNhan"))</b></span>
+        <span>Tổng tiền thuê: <b>@Tien(chiTiet.Sum(x => Convert.ToDecimal(x["TienThue"] ?? 0)))</b></span>
+        <span>Tổng tiền cọc: <b>@Tien(chiTiet.Sum(x => Convert.ToDecimal(x["TienCoc"] ?? 0)))</b></span>
+    </div>
+    <div class="lux-ps-signs">
+        <div><b>Khách hàng ký nhận</b><br /><small>(Ký và ghi rõ họ tên)</small></div>
+        <div><b>Nhân viên vận chuyển</b><br /><small>(Ký và ghi rõ họ tên)</small></div>
+    </div>
+</section>

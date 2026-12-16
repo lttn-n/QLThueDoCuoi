@@ -1,0 +1,127 @@
+@model List<Dictionary<string, object?>>
+@{
+    ViewBag.Title = "Giao hàng cho khách";
+    ViewBag.PageKey = "vc_deliver";
+}
+
+@functions {
+    string TenTrangThaiDon(object? v) => Convert.ToString(v) switch
+    {
+        "DA_XAC_NHAN" => "Đã xác nhận (chờ giao)",
+        "DANG_THUE" => "Đã giao · Đang thuê",
+        "HOAN_TAT" => "Hoàn tất",
+        "DA_HUY" => "Đã hủy",
+        _ => Convert.ToString(v) ?? ""
+    };
+
+    string TenTrangThaiVc(object? v) => Convert.ToString(v) switch
+    {
+        "CHO_XU_LY" => "Chờ vận chuyển nhận",
+        "DANG_THUC_HIEN" => "Đang đi giao",
+        "HOAN_THANH" => "Đã giao thành công",
+        "THAT_BAI" => "Giao thất bại",
+        _ => "Chưa nhận giao"
+    };
+
+    string Ngay(object? v) => v is DateTime d ? d.ToString("dd/MM/yyyy") : "—";
+
+    string Tien(object? v) => v is null or DBNull
+        ? "0 đ"
+        : Convert.ToDecimal(v).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) + " đ";
+}
+
+<div class="page-head">
+    <div>
+        <span class="eyebrow">DRAGNEEL / VẬN CHUYỂN</span>
+        <h1>Giao hàng cho khách</h1>
+        <p>Đơn sau khi nhân viên duyệt sẽ tự động chuyển về đây. Nhận đơn, cập nhật lộ trình theo vị trí và chụp ảnh xác nhận khi giao.</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string err)
+{
+    <p class="my-error" role="alert">@err</p>
+}
+@if (TempData["Success"] is string ok)
+{
+    <p class="my-success" role="status">@ok</p>
+}
+
+<div class="toolbar" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+    <div class="tabs" style="margin:0;">
+        <button type="button" class="is-active" data-vc-filter="ALL">Tất cả (@Model.Count)</button>
+        <button type="button" data-vc-filter="CHO">Chờ nhận giao</button>
+        <button type="button" data-vc-filter="DANG_GIAO">Đang đi giao</button>
+        <button type="button" data-vc-filter="XONG">Đã giao xong</button>
+    </div>
+    <input type="search" data-table-search="#vc-giao-table" placeholder="Tìm theo mã đơn, tên khách, SĐT, địa chỉ..." />
+</div>
+
+<div class="table-wrap">
+    <table id="vc-giao-table">
+        <thead>
+            <tr>
+                <th>Đơn</th>
+                <th>Khách nhận</th>
+                <th>Địa chỉ giao</th>
+                <th>Ngày nhận</th>
+                <th>Số bộ / Tổng tiền</th>
+                <th>Trạng thái đơn</th>
+                <th>Lộ trình / Vị trí hiện tại</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="8">Không có đơn giao tận nơi nào cần xử lý.</td></tr>
+            }
+            @foreach (var r in Model)
+            {
+                var ttDon = Convert.ToString(r["TrangThaiDon"]);
+                var ttVc = Convert.ToString(r["TrangThaiVanChuyen"]);
+                var viTri = Convert.ToString(r["ViTriHienTai"]);
+                var nhom = ttVc == "DANG_THUC_HIEN" ? "DANG_GIAO" : (ttDon == "DA_XAC_NHAN" ? "CHO" : "XONG");
+                <tr data-vc-row="@nhom">
+                    <td>#@(r["MaDonThue"])</td>
+                    <td>
+                        <b>@(r["TenNguoiNhan"])</b><br />
+                        <small>@(r["SoDienThoaiNhan"])</small>
+                    </td>
+                    <td>@(r["DiaChiNhan"] ?? "—")</td>
+                    <td>@Ngay(r["NgayNhanSomNhat"])</td>
+                    <td>
+                        @(r["SoSanPham"]) bộ<br />
+                        <small>@Tien(r["TongTien"]) (Ship: @Tien(r["PhiGiaoNhan"]))</small>
+                    </td>
+                    <td>@TenTrangThaiDon(ttDon)</td>
+                    <td>
+                        <b>@TenTrangThaiVc(ttVc)</b>
+                        @if (!string.IsNullOrWhiteSpace(viTri))
+                        {
+                            <br /><small>@viTri</small>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Convert.ToString(r["LyDoThatBai"])))
+                        {
+                            <br /><small>Lý do: @(r["LyDoThatBai"])</small>
+                        }
+                    </td>
+                    <td>
+                        <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;">
+                            @if (ttDon == "DA_XAC_NHAN" && ttVc != "DANG_THUC_HIEN")
+                            {
+                                <form asp-action="BatDauGiao" method="post" style="display:inline;">
+                                    <input type="hidden" name="maDonThue" value="@(r["MaDonThue"])" />
+                                    <button type="submit" class="btn small primary">Nhận đi giao</button>
+                                </form>
+                            }
+                            <a class="btn small" href="@Url.Action("Details", "DonVanChuyen", new { area = "VanChuyen", id = r["MaDonThue"] })">
+                                @(ttVc == "DANG_THUC_HIEN" ? "Cập nhật lộ trình & Giao" : "Chi tiết")
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

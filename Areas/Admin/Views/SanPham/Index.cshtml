@@ -1,105 +1,75 @@
-@{ ViewBag.Title = "Sản phẩm"; ViewBag.PageKey = "admin_products"; Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml"; }
-@* Khung giao diện: dữ liệu mẫu tĩnh. Nhóm phụ trách thay bằng Model lấy từ SQL; chưa có xử lý ghi dữ liệu. *@
+@model List<Dictionary<string, object?>>
+@{
+    ViewBag.Title = "Sản phẩm";
+    ViewBag.PageKey = "admin_products";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    string V(Dictionary<string, object?> r, string k) => Convert.ToString(r.GetValueOrDefault(k)) ?? "";
+}
+
 <div class="page-head">
-<div>
-<span class="eyebrow">DRAGNEEL / QUẢN TRỊ</span>
-<h1>Quản lý sản phẩm</h1>
-<p>Mẫu thiết kế, giá thuê và trạng thái hiển thị.</p>
+    <div>
+        <span class="eyebrow">DRAGNEEL / QUẢN TRỊ</span>
+        <h1>Quản lý sản phẩm</h1>
+        <p>Danh sách mẫu thiết kế, giá thuê và trạng thái hiển thị từ SQL Server.</p>
+    </div>
+    <a class="btn primary" href="@Url.Action("Edit", "SanPham", new { area = "Admin" })">+ Thêm sản phẩm</a>
 </div>
-<a class="btn primary" href="@Url.Action("Edit", "SanPham", new { area = "Admin", id = 1 })">+ Thêm sản phẩm</a>
-</div>
+
+@if (TempData["Error"] is string err) { <p class="my-error" role="alert">@err</p> }
+@if (TempData["Success"] is string ok) { <p class="my-success" role="status">@ok</p> }
+
 <div class="toolbar">
-<input type="search" data-table-search="#products-table" placeholder="Tìm mã hoặc tên sản phẩm..." aria-label="Tìm sản phẩm"/>
-<span class="count-note">4 mẫu sản phẩm</span>
+    <input type="search" data-table-search="#products-table" placeholder="Tìm mã hoặc tên sản phẩm..." aria-label="Tìm sản phẩm" />
+    <span class="count-note">@Model.Count mẫu sản phẩm</span>
 </div>
+
 <div class="table-wrap">
-<table id="products-table">
-<thead>
-<tr>
-<th>Sản phẩm</th>
-<th>Giá gói / 3 ngày</th>
-<th>Kích thước</th>
-<th>Hiển thị</th>
-<th>Thao tác</th>
-</tr>
-</thead>
-<tbody>
-<tr >
-<td>
-<div class="table-product">
-<img src="@Url.Content("~/images/san-pham/vay-cuoi/1.jpg")" alt="Váy cưới Élodie"/>
-<span>
-<b>Váy cưới Élodie</b>
-<small>Váy cưới</small>
-</span>
-</div>
-</td>
-<td>2.800.000₫</td>
-<td>S M L</td>
-<td>
-<span class="status green">Đang hiển thị</span>
-</td>
-<td>
-<a class="btn small" href="@Url.Action("Edit", "SanPham", new { area = "Admin", id = 1 })">Sửa</a> <button type="button" class="btn small" disabled aria-disabled="true">Xóa</button>
-</td>
-</tr>
-<tr >
-<td>
-<div class="table-product">
-<img src="@Url.Content("~/images/san-pham/vest/1.jpg")" alt="Vest nam Modern Fit"/>
-<span>
-<b>Vest nam Modern Fit</b>
-<small>Vest chú rể</small>
-</span>
-</div>
-</td>
-<td>1.600.000₫</td>
-<td>M L XL</td>
-<td>
-<span class="status green">Đang hiển thị</span>
-</td>
-<td>
-<a class="btn small" href="@Url.Action("Edit", "SanPham", new { area = "Admin", id = 1 })">Sửa</a> <button type="button" class="btn small" disabled aria-disabled="true">Xóa</button>
-</td>
-</tr>
-<tr >
-<td>
-<div class="table-product">
-<img src="@Url.Content("~/images/san-pham/ao-dai/1.jpg")" alt="Áo dài Minh Châu"/>
-<span>
-<b>Áo dài Minh Châu</b>
-<small>Áo dài</small>
-</span>
-</div>
-</td>
-<td>1.800.000₫</td>
-<td>S M L</td>
-<td>
-<span class="status green">Đang hiển thị</span>
-</td>
-<td>
-<a class="btn small" href="@Url.Action("Edit", "SanPham", new { area = "Admin", id = 1 })">Sửa</a> <button type="button" class="btn small" disabled aria-disabled="true">Xóa</button>
-</td>
-</tr>
-<tr >
-<td>
-<div class="table-product">
-<img src="@Url.Content("~/images/san-pham/phu-kien/setphukien.jpg")" alt="Set phụ kiện Pearl"/>
-<span>
-<b>Set phụ kiện Pearl</b>
-<small>Phụ kiện</small>
-</span>
-</div>
-</td>
-<td>650.000₫</td>
-<td>Freesize</td>
-<td>
-<span class="status green">Đang hiển thị</span>
-</td>
-<td>
-<a class="btn small" href="@Url.Action("Edit", "SanPham", new { area = "Admin", id = 1 })">Sửa</a> <button type="button" class="btn small" disabled aria-disabled="true">Xóa</button>
-</td>
-</tr>
-</tbody>
-</table>
+    <table id="products-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Sản phẩm</th>
+                <th>Giá gói</th>
+                <th>Size / Màu</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                var id = Convert.ToInt32(r["MaSanPham"]);
+                var active = r["TrangThai"] is bool b && b;
+                var gia = r["GiaThueGoi"] is decimal d ? d : 0m;
+                var anh = V(r, "DuongDanAnh");
+                <tr>
+                    <td>#@id</td>
+                    <td>
+                        <div class="table-product">
+                            @if (!string.IsNullOrWhiteSpace(anh))
+                            {
+                                <img src="@Url.Content("~" + anh)" alt="@V(r, "TenSanPham")" />
+                            }
+                            <span>
+                                <b>@V(r, "TenSanPham")</b>
+                                <small>@V(r, "TenLoaiSanPham")</small>
+                            </span>
+                        </div>
+                    </td>
+                    <td>@gia.ToString("N0", vn)₫ / @V(r, "SoNgayThueTrongGoi") ngày</td>
+                    <td>@V(r, "KichThuoc") @(string.IsNullOrWhiteSpace(V(r, "MauSac")) ? "" : "· " + V(r, "MauSac"))</td>
+                    <td><span class="status @(active ? "green" : "red")">@(active ? "Đang cho thuê" : "Ngưng thuê")</span></td>
+                    <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <a class="btn small" href="@Url.Action("Edit", "SanPham", new { area = "Admin", id })">Sửa</a>
+                        <form asp-action="Toggle" method="post" style="display:inline;">
+                            <input type="hidden" name="id" value="@id" />
+                            <input type="hidden" name="bat" value="@(!active ? "true" : "false")" />
+                            <button type="submit" class="btn small">@(active ? "Ẩn" : "Mở bán")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
 </div>

@@ -1,6 +1,12 @@
 @model DangKyViewModel
 @{ ViewBag.Title = "Tạo tài khoản"; ViewBag.PageKey = "register"; Layout = "~/Views/Shared/_LayoutKhachHang.cshtml"; }
 <div class="container">
+<div class="lux-auth-split">
+<div class="lux-auth-art">
+    <div class="lux-auth-arch"><img src="@Url.Content("~/images/trang-chu/cau-chuyen.jpg")" alt="Dragneel Wedding" /></div>
+    <p class="script">Bước vào vũ hội trọng đại</p>
+    <small>Tạo tài khoản miễn phí để lưu mẫu yêu thích, đặt lịch thử đồ và nhận mã ưu đãi DRAGNEEL10.</small>
+</div>
 <div class="auth-wrap">
 <div class="card">
 <span class="eyebrow">TRỞ THÀNH KHÁCH HÀNG</span>
@@ -40,6 +46,7 @@
 </div>
 </form>
 <p>Đã có tài khoản? <a href="@Url.Action("Login", "TaiKhoan", new { area = "" })">Đăng nhập</a></p>
+</div>
 </div>
 </div>
 </div>

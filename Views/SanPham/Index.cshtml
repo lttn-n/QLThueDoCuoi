@@ -42,6 +42,17 @@ else
 <button type="button" class="dragneel-clear" data-reset-filters hidden>Xóa bộ lọc</button>
 </div>
 <p class="dragneel-date-msg" data-date-msg hidden role="status" aria-live="polite"></p>
+<div class="lux-catalog-tools">
+    <div class="lux-quick-filters">
+        <button type="button" class="lux-qf-btn" data-qf-price="low">Dưới 2 triệu</button>
+        <button type="button" class="lux-qf-btn" data-qf-price="mid">2 – 4 triệu</button>
+        <button type="button" class="lux-qf-btn" data-qf-price="high">Trên 4 triệu</button>
+        <button type="button" class="lux-qf-btn" data-qf-sale>Đang giảm giá</button>
+    </div>
+    <div class="lux-view-tools">
+        <button type="button" class="lux-qf-btn" data-open-compare>So sánh 2 mẫu</button>
+    </div>
+</div>
 <p class="count"><b data-result-count>@Model.SanPham.Count</b> sản phẩm</p>
 
 <div class="dragneel-product-grid dragneel-catalog-grid" data-catalog>
@@ -56,4 +67,4 @@ else
 <div class="dragneel-load-more"><button type="button" data-load-more hidden>Xem thêm <b data-more-n>12</b> sản phẩm</button></div>
 }
 </div>
-@section scripts { <script src="~/js/san-pham.js" asp-append-version="true"></script> }
+@section scripts { <script src="~/js/san-pham.js" asp-append-version="true"></script><script src="~/js/san-pham-lux.js" asp-append-version="true"></script> }

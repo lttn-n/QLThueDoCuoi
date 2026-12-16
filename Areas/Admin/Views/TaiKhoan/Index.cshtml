@@ -1,50 +1,97 @@
-@{ ViewBag.Title = "Tài khoản & vai trò"; ViewBag.PageKey = "admin_users"; Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml"; }
-@* Khung giao diện: dữ liệu mẫu tĩnh. Nhóm phụ trách thay bằng Model lấy từ SQL; chưa có xử lý ghi dữ liệu. *@
+@model List<Dictionary<string, object?>>
+@{
+    ViewBag.Title = "Tài khoản & vai trò";
+    ViewBag.PageKey = "admin_users";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    string V(Dictionary<string, object?> r, string k) => Convert.ToString(r.GetValueOrDefault(k)) ?? "";
+    var roleFilter = ViewBag.RoleFilter as string ?? "";
+    var roles = new[] { "ADMIN", "NHANVIEN", "VANCHUYEN", "KHACHHANG" };
+}
+
 <div class="page-head">
-<div>
-<span class="eyebrow">DRAGNEEL / QUẢN TRỊ</span>
-<h1>Tài khoản & vai trò</h1>
-<p>Chỉ admin quản lý quyền và trạng thái tài khoản.</p>
+    <div>
+        <span class="eyebrow">DRAGNEEL / QUẢN TRỊ</span>
+        <h1>Tài khoản &amp; vai trò</h1>
+        <p>Quản lý tài khoản 4 vai trò: Admin, Nhân viên, Vận chuyển và Khách hàng.</p>
+    </div>
 </div>
+
+@if (TempData["Error"] is string err) { <p class="my-error" role="alert">@err</p> }
+@if (TempData["Success"] is string ok) { <p class="my-success" role="status">@ok</p> }
+
+<div class="card" style="margin-bottom:18px;">
+    <h2 style="margin-top:0;">Thêm tài khoản mới</h2>
+    <form class="my-form" asp-action="Create" method="post">
+        <label>Họ tên<input name="hoTen" maxlength="100" required placeholder="Nguyễn Văn A" /></label>
+        <label>Email<input type="email" name="email" maxlength="254" placeholder="email@dragneel.vn" /></label>
+        <label>Số điện thoại<input name="soDienThoai" maxlength="20" placeholder="0901234567" /></label>
+        <label>Mật khẩu<input type="password" name="matKhau" minlength="6" maxlength="100" required placeholder="Tối thiểu 6 ký tự" /></label>
+        <label>Vai trò
+            <select name="vaiTro" required>
+                <option value="KHACHHANG">Khách hàng (KHACHHANG)</option>
+                <option value="NHANVIEN">Nhân viên (NHANVIEN)</option>
+                <option value="VANCHUYEN">Vận chuyển (VANCHUYEN)</option>
+                <option value="ADMIN">Quản trị (ADMIN)</option>
+            </select>
+        </label>
+        <button type="submit" class="btn primary">+ Tạo tài khoản</button>
+    </form>
 </div>
+
+<div class="toolbar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+    <a class="btn small @(roleFilter == "" ? "primary" : "")" href="@Url.Action("Index")">Tất cả</a>
+    @foreach (var r in roles)
+    {
+        <a class="btn small @(roleFilter == r ? "primary" : "")" href="@Url.Action("Index", new { role = r })">@r</a>
+    }
+    <input type="search" data-table-search="#users-table" placeholder="Tìm họ tên, email, SĐT..." style="margin-left:auto;" />
+</div>
+
 <div class="table-wrap">
-<table >
-<thead>
-<tr>
-<th>Họ tên</th>
-<th>Vai trò</th>
-<th>Trạng thái</th>
-<th>Thao tác</th>
-</tr>
-</thead>
-<tbody>
-<tr >
-<td>Khách hàng mẫu</td>
-<td>KHACHHANG</td>
-<td>
-<span class="status green">Hoạt động</span>
-</td>
-<td>
-<button type="button" class="btn small" disabled aria-disabled="true">Cập nhật</button>
-</td>
-</tr>
-<tr >
-<td>Nhân viên mẫu</td>
-<td>NHANVIEN</td>
-<td>
-<span class="status green">Hoạt động</span>
-</td>
-<td>
-<button type="button" class="btn small" disabled aria-disabled="true">Cập nhật</button>
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="note">
-<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<circle cx="12" cy="12" r="9"/>
-<path d="M12 6v6l4 2"/>
-</svg>
-<span>Khách đăng ký luôn nhận vai trò KHACHHANG. Quyền quản trị phải được kiểm tra ở server.</span>
+    <table id="users-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Họ tên</th>
+                <th>Liên hệ</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Cập nhật</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                var id = Convert.ToInt32(r["MaTaiKhoan"]);
+                var role = V(r, "VaiTro");
+                var active = r["TrangThai"] is bool b && b;
+                <tr>
+                    <td>#@id</td>
+                    <td><b>@V(r, "HoTen")</b></td>
+                    <td>
+                        @if (!string.IsNullOrWhiteSpace(V(r, "Email"))) { <div>@V(r, "Email")</div> }
+                        @if (!string.IsNullOrWhiteSpace(V(r, "SoDienThoai"))) { <small>@V(r, "SoDienThoai")</small> }
+                    </td>
+                    <td>
+                        <form asp-action="UpdateRole" method="post" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                            <input type="hidden" name="id" value="@id" />
+                            <select name="vaiTro" style="padding:5px 8px;border-radius:8px;">
+                                @foreach (var opt in roles)
+                                {
+                                    <option value="@opt" selected="@(role == opt)">@opt</option>
+                                }
+                            </select>
+                            <select name="trangThai" style="padding:5px 8px;border-radius:8px;">
+                                <option value="true" selected="@active">Hoạt động</option>
+                                <option value="false" selected="@(!active)">Khóa</option>
+                            </select>
+                            <button type="submit" class="btn small">Lưu</button>
+                        </form>
+                    </td>
+                    <td><span class="status @(active ? "green" : "red")">@(active ? "Hoạt động" : "Đã khóa")</span></td>
+                    <td>@(r["NgayTao"] is DateTime d ? d.AddHours(7).ToString("dd/MM/yyyy") : "—")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
 </div>

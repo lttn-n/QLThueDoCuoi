@@ -1,0 +1,119 @@
+@model List<Dictionary<string, object?>>
+@{
+    ViewBag.Title = "Thu hồi / Trả hàng";
+    ViewBag.PageKey = "vc_return";
+    var homNay = DateTime.UtcNow.AddHours(7).Date;
+}
+
+@functions {
+    string TenTrangThaiDon(object? v) => Convert.ToString(v) switch
+    {
+        "DANG_THUE" => "Đang thuê",
+        "HOAN_TAT" => "Đã hoàn tất",
+        _ => Convert.ToString(v) ?? ""
+    };
+
+    string TenTrangThaiVc(object? v) => Convert.ToString(v) switch
+    {
+        "DANG_THUC_HIEN" => "Đang đi thu hồi",
+        "HOAN_THANH" => "Đã thu hồi về kho",
+        _ => "Chưa đi thu hồi"
+    };
+
+    string Ngay(object? v) => v is DateTime d ? d.ToString("dd/MM/yyyy") : "—";
+}
+
+<div class="page-head">
+    <div>
+        <span class="eyebrow">DRAGNEEL / VẬN CHUYỂN</span>
+        <h1>Thu hồi / Trả hàng</h1>
+        <p>Theo dõi các đơn đang thuê đến hạn trả đồ. Shipper đến nhận lại trang phục, kiểm tra tình trạng và ghi nhận phí hư hỏng (nếu có).</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string err)
+{
+    <p class="my-error" role="alert">@err</p>
+}
+@if (TempData["Success"] is string ok)
+{
+    <p class="my-success" role="status">@ok</p>
+}
+
+<div class="toolbar" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+    <div class="tabs" style="margin:0;">
+        <button type="button" class="is-active" data-vc-filter="ALL">Tất cả (@Model.Count)</button>
+        <button type="button" data-vc-filter="CHO">Chờ thu hồi</button>
+        <button type="button" data-vc-filter="DANG_THU">Đang đi thu hồi</button>
+        <button type="button" data-vc-filter="XONG">Đã thu hồi</button>
+    </div>
+    <input type="search" data-table-search="#vc-thuhoi-table" placeholder="Tìm theo mã đơn, tên khách, SĐT, địa chỉ..." />
+</div>
+
+<div class="table-wrap">
+    <table id="vc-thuhoi-table">
+        <thead>
+            <tr>
+                <th>Đơn</th>
+                <th>Khách hàng</th>
+                <th>Địa chỉ thu hồi</th>
+                <th>Ngày trả dự kiến</th>
+                <th>Số bộ</th>
+                <th>Trạng thái đơn</th>
+                <th>Trạng thái thu hồi</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="8">Không có đơn nào cần thu hồi.</td></tr>
+            }
+            @foreach (var r in Model)
+            {
+                var ttDon = Convert.ToString(r["TrangThaiDon"]);
+                var ttVc = Convert.ToString(r["TrangThaiVanChuyen"]);
+                var maVc = r["MaVanChuyen"];
+                var quaHan = r["NgayTraDuKien"] is DateTime nt && nt.Date < homNay && ttDon == "DANG_THUE";
+                var nhom = ttVc == "DANG_THUC_HIEN" ? "DANG_THU" : (ttDon == "DANG_THUE" ? "CHO" : "XONG");
+                <tr data-vc-row="@nhom">
+                    <td>#@(r["MaDonThue"])</td>
+                    <td>
+                        <b>@(r["TenNguoiNhan"])</b><br />
+                        <small>@(r["SoDienThoaiNhan"])</small>
+                    </td>
+                    <td>@(r["DiaChiThuHoi"] ?? "—")</td>
+                    <td>
+                        @Ngay(r["NgayTraDuKien"])
+                        @if (quaHan)
+                        {
+                            <br /><small style="color:#b91c1c;font-weight:600;">Quá hạn trả</small>
+                        }
+                    </td>
+                    <td>@(r["SoSanPham"]) bộ</td>
+                    <td>@TenTrangThaiDon(ttDon)</td>
+                    <td>
+                        @TenTrangThaiVc(ttVc)
+                        @if (!string.IsNullOrWhiteSpace(Convert.ToString(r["TinhTrangHang"])))
+                        {
+                            <br /><small>@(r["TinhTrangHang"])</small>
+                        }
+                    </td>
+                    <td>
+                        <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;">
+                            <a class="btn small" href="@Url.Action("Details", "DonVanChuyen", new { area = "VanChuyen", id = r["MaDonThue"] })">Chi tiết</a>
+                            @if (ttDon == "DANG_THUE" && ttVc != "DANG_THUC_HIEN")
+                            {
+                                <a class="btn small primary" href="@Url.Action("Details", "DonVanChuyen", new { area = "VanChuyen", id = r["MaDonThue"] })#xac-nhan-thu-hoi">Hẹn lịch &amp; Đi thu hồi</a>
+                            }
+                            else if (ttDon == "DANG_THUE" && ttVc == "DANG_THUC_HIEN")
+                            {
+                                <a class="btn small primary" href="@Url.Action("Details", "DonVanChuyen", new { area = "VanChuyen", id = r["MaDonThue"] })#xac-nhan-thu-hoi">Kiểm tra & Hoàn tất</a>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

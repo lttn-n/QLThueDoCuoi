@@ -1,7 +1,8 @@
 namespace QLThueDoCuoi.ViewModels;
 public sealed record TheSanPhamViewModel(int MaSanPham, string TenSanPham,
     string TenLoai, decimal GiaThue, int SoNgayTrongGoi, string HinhAnh,
-    string Nhan, string KichThuoc, decimal? GiaGoc = null, string? HinhAnh2 = null);
+    string Nhan, string KichThuoc, decimal? GiaGoc = null, string? HinhAnh2 = null,
+    int LuotThue = 0, decimal DiemSao = 0, int SoDanhGia = 0);
 
 public sealed class ChiTietSanPhamViewModel
 {

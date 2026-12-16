@@ -1,0 +1,62 @@
+name: Build & Deploy to Somee
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore & Publish Release
+        run: dotnet publish QLThueDoCuoi.csproj -c Release -o ./publish
+
+      - name: Take IIS offline (upload app_offline.htm)
+        continue-on-error: true
+        env:
+          FTP_SERVER: ${{ secrets.SOMEE_FTP_SERVER }}
+          FTP_USER: ${{ secrets.SOMEE_FTP_USER }}
+          FTP_PASS: ${{ secrets.SOMEE_FTP_PASS }}
+          FTP_DIR: ${{ secrets.SOMEE_FTP_DIR }}
+        run: |
+          DIR="${FTP_DIR:-/}"
+          [[ "$DIR" != */ ]] && DIR="$DIR/"
+          echo "<html><body><h3>Dragneel dang cap nhat he thong, vui long cho trong giay lat...</h3></body></html>" > app_offline.htm
+          curl --silent --show-error --ftp-create-dirs -T app_offline.htm "ftp://${FTP_SERVER}${DIR}app_offline.htm" --user "${FTP_USER}:${FTP_PASS}"
+          sleep 3
+
+      - name: Deploy files via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.SOMEE_FTP_SERVER }}
+          username: ${{ secrets.SOMEE_FTP_USER }}
+          password: ${{ secrets.SOMEE_FTP_PASS }}
+          local-dir: ./publish/
+          server-dir: ${{ secrets.SOMEE_FTP_DIR || '/' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/appsettings*.json
+          dangerous-clean-slate: false
+
+      - name: Bring IIS back online (remove app_offline.htm)
+        if: always()
+        continue-on-error: true
+        env:
+          FTP_SERVER: ${{ secrets.SOMEE_FTP_SERVER }}
+          FTP_USER: ${{ secrets.SOMEE_FTP_USER }}
+          FTP_PASS: ${{ secrets.SOMEE_FTP_PASS }}
+          FTP_DIR: ${{ secrets.SOMEE_FTP_DIR }}
+        run: |
+          DIR="${FTP_DIR:-/}"
+          [[ "$DIR" != */ ]] && DIR="$DIR/"
+          curl --silent --show-error "ftp://${FTP_SERVER}${DIR}" --user "${FTP_USER}:${FTP_PASS}" -Q "DELE ${DIR}app_offline.htm"

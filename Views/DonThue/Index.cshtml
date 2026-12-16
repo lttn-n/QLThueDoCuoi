@@ -19,7 +19,7 @@
     <div class="page-head"><div>
         <span class="eyebrow">ĐƠN HÀNG CỦA BẠN</span>
         <h1>Đơn thuê của tôi</h1>
-        <p>Theo dõi tình trạng các đơn đã đặt, xem chi tiết hoặc hủy khi cần.</p>
+        <p>Chào <b>@(User.Identity?.Name ?? "Quý khách")</b> — theo dõi hành trình trang phục cưới và cập nhật lộ trình theo thời gian thực.</p>
     </div></div>
 
 @if (dons.Count == 0)
@@ -68,7 +68,7 @@ else
                     <span>Cọc <b>@DonFmt.Money(d.TienCoc)</b> <span class="dt-chip @(d.DaDatCoc ? "green" : "amber")">@(d.DaDatCoc ? "Đã đặt cọc" : "Chưa đặt cọc")</span></span>
                 </div>
                 <div class="dt-card-actions">
-                    <a class="dt-btn" asp-action="Details" asp-route-id="@d.Id">Xem chi tiết</a>
+                    <button type="button" class="dt-btn dt-btn-primary" data-open-detail="@d.Id">Xem chi tiết & Lộ trình</button>
                     @if (d.CoTheHuy) { <button type="button" class="dt-btn dt-btn-danger" data-open-huy="huy-@d.Id">Hủy đơn hàng</button> }
                 </div>
             </footer>
@@ -78,6 +78,7 @@ else
     <p class="dt-empty dt-no-results" hidden>Không có đơn thuê thuộc trạng thái này.</p>
 
     @foreach (var d in dons.Where(x => x.CoTheHuy)) { <partial name="_HuyDonDialog" model="d" view-data="ViewData" /> }
+    <dialog class="lux-modal" id="dt-detail-modal" aria-label="Chi tiết đơn thuê"></dialog>
 }
 </section></div></div>
 @section scripts { <script src="~/js/don-thue.js" asp-append-version="true"></script> }

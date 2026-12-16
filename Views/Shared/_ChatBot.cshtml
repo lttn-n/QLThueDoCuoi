@@ -1,0 +1,39 @@
+<div class="dragneel-chatbot" data-chatbot>
+    <div style="display:flex;align-items:center;gap:10px;">
+        <button type="button" class="cb-fab" data-cb-toggle aria-label="Mở trợ lý AI Dragneel" title="Trợ lý AI Dragneel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                <path d="M8 10h.01M12 10h.01M16 10h.01"/>
+            </svg>
+            <span>Trợ lý AI</span>
+        </button>
+        <button type="button" class="lux-music-fab" data-music-toggle aria-pressed="false" title="Bật/Tắt nhạc cổ tích">
+            <span>♫ Nhạc cổ tích</span>
+        </button>
+    </div>
+
+    <section class="cb-panel" data-cb-panel hidden aria-label="Chatbot AI tư vấn Dragneel">
+        <header class="cb-head">
+            <div>
+                <strong>Dragneel AI Concierge</strong>
+                <small>Tư vấn đồ cưới &amp; tra cứu đơn 24/7</small>
+            </div>
+            <button type="button" class="cb-close" data-cb-toggle aria-label="Đóng chat">×</button>
+        </header>
+        <div class="cb-messages" data-cb-messages>
+            <div class="cb-msg bot">
+                Xin chào! Mình là <b>Trợ lý AI Dragneel</b> ✨ Bạn cần tư vấn váy cưới, áo dài, mã khuyến mãi hay kiểm tra lộ trình đơn hàng ạ?
+            </div>
+        </div>
+        <div class="cb-chips">
+            <button type="button" data-cb-quick="Tư vấn váy cưới và bảng giá">Váy cưới &amp; giá</button>
+            <button type="button" data-cb-quick="Mã khuyến mãi hiện có">Khuyến mãi</button>
+            <button type="button" data-cb-quick="Địa chỉ chi nhánh thử đồ">Chi nhánh</button>
+            <button type="button" data-cb-quick="Kiểm tra đơn hàng của tôi">Đơn của tôi</button>
+        </div>
+        <form class="cb-form" data-cb-form>
+            <input type="text" data-cb-input placeholder="Nhập câu hỏi của bạn..." maxlength="400" autocomplete="off" required />
+            <button type="submit">Gửi</button>
+        </form>
+    </section>
+</div>

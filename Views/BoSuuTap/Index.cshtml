@@ -34,11 +34,25 @@
             <div class="df-list-label"><span>BỘ SƯU TẬP NỔI BẬT</span><span>@Model.Count bộ sưu tập</span></div>
             <div class="df-collection-grid">
                 @foreach (var item in Model) {
+                    var ten = Get(item, "TenBoSuuTap");
+                    var nLower = ten.ToLowerInvariant();
+                    var themeTag = nLower.Contains("việt") || nLower.Contains("áo dài")
+                        ? "ÁO DÀI HOÀNG TRIỀU"
+                        : nLower.Contains("chú rể") || nLower.Contains("vest")
+                            ? "ROYAL PRINCE TUXEDO"
+                            : nLower.Contains("công chúa") || nLower.Contains("xòe")
+                                ? "CINDERELLA BALLGOWN"
+                                : "BELLE CLASSIC ATELIER";
+                    var timeSlot = nLower.Contains("việt") || nLower.Contains("áo dài")
+                        ? "Lễ Gia Tiên Sáng"
+                        : nLower.Contains("chú rể") || nLower.Contains("vest")
+                            ? "Đón Khách & Tiệc Tối"
+                            : "Tiệc Tối Vũ Hội";
                     <article class="df-collection-card">
                         <a class="df-collection-click" asp-controller="BoSuuTap" asp-action="Details" asp-route-id="@item["MaBoSuuTap"]">
-                            <div class="df-cover"><img src="@Photo(item)" alt="@Get(item,"TenBoSuuTap")" loading="lazy" /><span class="df-cover-tag">DRAGNEEL COLLECTION</span></div>
+                            <div class="df-cover"><img src="@Photo(item)" alt="@ten" loading="lazy" /><span class="df-cover-tag">✦ @themeTag</span><span class="lux-corner-ribbon">@timeSlot</span></div>
                             <div class="df-card-content">
-                                <div class="df-card-top"><span>@Get(item,"SoSanPham") trang phục</span><span>Khám phá ↗</span></div>
+                                <div class="df-card-top"><span>@Get(item,"SoSanPham") trang phục</span><span>Khám phá</span></div>
                                 <h2>@Get(item,"TenBoSuuTap")</h2>
                                 <p>@Get(item,"MoTa")</p>
                             </div>
@@ -47,6 +61,17 @@
                 }
             </div>
         }
-        <section class="df-bottom-banner"><span>DRAGNEEL ATELIER</span><h2>Mỗi thiết kế, một kỷ niệm đẹp.</h2><p>Lựa chọn trang phục phản chiếu câu chuyện riêng của bạn.</p><a asp-controller="SanPham" asp-action="Index">Khám phá trang phục <span aria-hidden="true">→</span></a></section>
+        <section class="lux-bst-carousel-wrap">
+            <div class="df-list-label" style="margin-bottom:12px;"><span>✦ LƯỚT NHANH BỘ SƯU TẬP</span><span>Kéo ngang để xem</span></div>
+            <div class="lux-bst-carousel">
+                <a href="@Url.Action("Index", "SanPham", new { area = "", category = "Váy cưới" })"><img src="@Url.Content("~/images/san-pham/vay-cuoi/1.jpg")" alt="Váy cưới Élodie" loading="lazy" /><span>Váy cưới Élodie</span></a>
+                <a href="@Url.Action("Index", "SanPham", new { area = "", category = "Váy cưới" })"><img src="@Url.Content("~/images/san-pham/vay-cuoi/4.jpg")" alt="Váy cưới Celeste" loading="lazy" /><span>Váy cưới Celeste</span></a>
+                <a href="@Url.Action("Index", "SanPham", new { area = "", category = "Váy cưới" })"><img src="@Url.Content("~/images/san-pham/vay-cuoi/9.jpg")" alt="Váy cưới Valentina" loading="lazy" /><span>Váy cưới Valentina</span></a>
+                <a href="@Url.Action("Index", "SanPham", new { area = "", category = "Áo dài" })"><img src="@Url.Content("~/images/san-pham/ao-dai/2.jpg")" alt="Áo dài Thanh Tâm" loading="lazy" /><span>Áo dài Thanh Tâm</span></a>
+                <a href="@Url.Action("Index", "SanPham", new { area = "", category = "Vest chú rể" })"><img src="@Url.Content("~/images/san-pham/vest/2.jpg")" alt="Vest Classic Tuxedo" loading="lazy" /><span>Vest Classic Tuxedo</span></a>
+                <a href="@Url.Action("Index", "SanPham", new { area = "", category = "Phụ kiện" })"><img src="@Url.Content("~/images/san-pham/phu-kien/vuongmieng.jpg")" alt="Vương miện pha lê" loading="lazy" /><span>Vương miện pha lê</span></a>
+            </div>
+        </section>
+        <section class="df-bottom-banner"><span>DRAGNEEL ATELIER</span><h2>Mỗi thiết kế, một kỷ niệm đẹp.</h2><p>Lựa chọn trang phục phản chiếu câu chuyện riêng của bạn.</p><a asp-controller="SanPham" asp-action="Index">Khám phá trang phục</a></section>
     </div>
 </main>

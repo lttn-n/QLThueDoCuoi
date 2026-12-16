@@ -15,7 +15,10 @@ SELECT TOP (@soLuong) x.MaSanPham, x.TenSanPham, x.TenLoaiSanPham, x.GiaThueGoi,
        x.GiaKhuyenMai, x.NgayBatDauGiamGia, x.NgayKetThucGiamGia, x.DuongDanAnh, x.NhanHienThi,
        (SELECT TOP 1 h.DuongDan FROM dbo.HinhAnhSanPham h WHERE h.MaSanPham = x.MaSanPham AND h.DuongDan <> ISNULL(x.DuongDanAnh, N'') ORDER BY h.ThuTu) AS Anh2,
        STUFF((SELECT ' ' + s2.KichThuoc FROM dbo.SanPham s2
-              WHERE s2.TenSanPham = x.TenSanPham AND s2.TrangThai = 1 ORDER BY s2.MaSanPham FOR XML PATH('')), 1, 1, '') AS KichThuoc
+              WHERE s2.TenSanPham = x.TenSanPham AND s2.TrangThai = 1 ORDER BY s2.MaSanPham FOR XML PATH('')), 1, 1, '') AS KichThuoc,
+       COALESCE((SELECT SUM(d.SoLuong) FROM dbo.ChiTietDonThue d JOIN dbo.SanPham s3 ON s3.MaSanPham = d.MaSanPham WHERE s3.TenSanPham = x.TenSanPham AND d.TrangThai <> 'DA_HUY'), 0) AS LuotThue,
+       COALESCE((SELECT CAST(AVG(CAST(dg.SoSao AS DECIMAL(3,1))) AS DECIMAL(3,1)) FROM dbo.DanhGiaSanPham dg JOIN dbo.SanPham s4 ON s4.MaSanPham = dg.MaSanPham WHERE s4.TenSanPham = x.TenSanPham), 0) AS DiemSao,
+       COALESCE((SELECT COUNT(*) FROM dbo.DanhGiaSanPham dg JOIN dbo.SanPham s5 ON s5.MaSanPham = dg.MaSanPham WHERE s5.TenSanPham = x.TenSanPham), 0) AS SoDanhGia
 FROM x WHERE x.rn = 1 ORDER BY x.MaSanPham;";
 
     public async Task<List<TheSanPhamViewModel>> LayNoiBatAsync(int soLuong = 4)
@@ -28,17 +31,7 @@ FROM x WHERE x.rn = 1 ORDER BY x.MaSanPham;";
         var p = lenh.CreateParameter(); p.ParameterName = "@soLuong"; p.Value = soLuong; lenh.Parameters.Add(p);
         await using var doc = await lenh.ExecuteReaderAsync();
         var bayGio = DateTime.UtcNow;
-        while (await doc.ReadAsync())
-        {
-            var gia = doc.GetDecimal(3);
-            var giamGia = !doc.IsDBNull(5) && !doc.IsDBNull(6) && !doc.IsDBNull(7)
-                          && doc.GetDateTime(6) <= bayGio && bayGio <= doc.GetDateTime(7);
-            var phanTram = giamGia ? (int)Math.Round((1 - doc.GetDecimal(5) / gia) * 100) : 0;
-            var nhan = phanTram > 0 ? $"-{phanTram}%" : Chuoi(doc, 9) ?? "";
-            ds.Add(new TheSanPhamViewModel(doc.GetInt32(0), doc.GetString(1), doc.GetString(2),
-                giamGia ? doc.GetDecimal(5) : gia, doc.GetInt32(4), Chuoi(doc, 8) ?? "", nhan,
-                Chuoi(doc, 11) ?? "", giamGia ? gia : null, Chuoi(doc, 10)));
-        }
+        while (await doc.ReadAsync()) ds.Add(DocThe(doc, bayGio));
         return ds;
     }
 
@@ -65,7 +58,10 @@ SELECT x.MaSanPham, x.TenSanPham, x.TenLoaiSanPham, x.GiaThueGoi, x.SoNgayThueTr
        (SELECT TOP 1 h.DuongDan FROM dbo.HinhAnhSanPham h WHERE h.MaSanPham = x.MaSanPham AND h.DuongDan <> ISNULL(x.DuongDanAnh, N'') ORDER BY h.ThuTu) AS Anh2,
        STUFF((SELECT ' ' + s2.KichThuoc FROM dbo.SanPham s2
               WHERE s2.TenSanPham = x.TenSanPham AND s2.MaLoaiSanPham = x.MaLoaiSanPham AND s2.TrangThai = 1
-              ORDER BY s2.MaSanPham FOR XML PATH('')), 1, 1, '') AS KichThuoc
+              ORDER BY s2.MaSanPham FOR XML PATH('')), 1, 1, '') AS KichThuoc,
+       COALESCE((SELECT SUM(d.SoLuong) FROM dbo.ChiTietDonThue d JOIN dbo.SanPham s3 ON s3.MaSanPham = d.MaSanPham WHERE s3.TenSanPham = x.TenSanPham AND d.TrangThai <> 'DA_HUY'), 0) AS LuotThue,
+       COALESCE((SELECT CAST(AVG(CAST(dg.SoSao AS DECIMAL(3,1))) AS DECIMAL(3,1)) FROM dbo.DanhGiaSanPham dg JOIN dbo.SanPham s4 ON s4.MaSanPham = dg.MaSanPham WHERE s4.TenSanPham = x.TenSanPham), 0) AS DiemSao,
+       COALESCE((SELECT COUNT(*) FROM dbo.DanhGiaSanPham dg JOIN dbo.SanPham s5 ON s5.MaSanPham = dg.MaSanPham WHERE s5.TenSanPham = x.TenSanPham), 0) AS SoDanhGia
 FROM x WHERE x.rn = 1 ORDER BY x.MaLoaiSanPham, x.MaSanPham;";
 
     public async Task<DanhSachSanPhamViewModel> LayDanhSachAsync()
@@ -143,7 +139,8 @@ FROM x WHERE x.rn = 1 ORDER BY x.MaLoaiSanPham, x.MaSanPham;";
         var nhan = phanTram > 0 ? $"-{phanTram}%" : Chuoi(doc, 9) ?? "";
         return new TheSanPhamViewModel(doc.GetInt32(0), doc.GetString(1), doc.GetString(2),
             giamGia ? doc.GetDecimal(5) : gia, doc.GetInt32(4), Chuoi(doc, 8) ?? "", nhan,
-            Chuoi(doc, 11) ?? "", giamGia ? gia : null, Chuoi(doc, 10));
+            Chuoi(doc, 11) ?? "", giamGia ? gia : null, Chuoi(doc, 10),
+            doc.GetInt32(12), doc.GetDecimal(13), doc.GetInt32(14));
     }
 
     static string? Chuoi(System.Data.Common.DbDataReader d, int i) => d.IsDBNull(i) ? null : d.GetString(i);

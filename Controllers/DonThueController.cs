@@ -5,7 +5,7 @@ using System.Security.Claims;
 using QLThueDoCuoi.ViewModels;
 namespace QLThueDoCuoi.Controllers;
 [Authorize(Roles="KHACHHANG")]
-public sealed class DonThueController(DonThueKhachHangService svc, ThanhToanKhachHangService thanhToan, DatDonService datDon, QLThueDoCuoi.Repositories.ChiNhanhRepository chiNhanh):Controller
+public sealed class DonThueController(DonThueKhachHangService svc, ThanhToanKhachHangService thanhToan, DatDonService datDon, QLThueDoCuoi.Repositories.ChiNhanhRepository chiNhanh, QLThueDoCuoi.Repositories.VanChuyenRepository vanChuyen):Controller
 {
  private int Tk()=>int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier),out var id)?id:0;
  public async Task<IActionResult> Index(){
@@ -23,7 +23,23 @@ public sealed class DonThueController(DonThueKhachHangService svc, ThanhToanKhac
     var daCoc=ps.Where(p=>Equals(p["LoaiGiaoDich"],"THU_COC")&&Equals(p["TrangThai"],"THANH_CONG")).Sum(p=>Convert.ToDecimal(p["SoTien"]));
     ViewBag.DonView=new DonView(don,chiTiet,daCoc);
     ViewBag.ChiNhanh=await chiNhanh.DanhSach();
+    ViewBag.LoTrinhVanChuyen=await vanChuyen.LoTrinhTheoDonAsync(id);
+    ViewBag.ThongBaoEmail=await vanChuyen.EmailTheoDonAsync(id,Tk());
     return View(don);
+ }
+
+ [HttpGet]
+ public async Task<IActionResult> ChiTietModal(int id){
+    var (don,chiTiet)=await svc.ChiTiet(Tk(),id);
+    if(don is null)return NotFound();
+    var ps=await thanhToan.LichSu(Tk(),id);
+    var daCoc=ps.Where(p=>Equals(p["LoaiGiaoDich"],"THU_COC")&&Equals(p["TrangThai"],"THANH_CONG")).Sum(p=>Convert.ToDecimal(p["SoTien"]));
+    ViewBag.DonView=new DonView(don,chiTiet,daCoc);
+    ViewBag.ChiNhanh=await chiNhanh.DanhSach();
+    ViewBag.LoTrinhVanChuyen=await vanChuyen.LoTrinhTheoDonAsync(id);
+    ViewBag.ThongBaoEmail=await vanChuyen.EmailTheoDonAsync(id,Tk());
+    Response.Headers.CacheControl="no-store";
+    return PartialView("_ChiTietModal",don);
  }
 
  // Khách hủy đơn từ cửa sổ "Hủy đơn hàng": chọn lý do (hoặc nhập lý do khác) rồi quay về danh sách đơn.
@@ -33,6 +49,15 @@ public sealed class DonThueController(DonThueKhachHangService svc, ThanhToanKhac
     try{await datDon.HuyDonAsync(Tk(),id,ly);TempData["ThongBao"]=$"Đã hủy đơn #{id}.";}
     catch(InvalidOperationException ex){TempData["ThongBaoLoi"]=ex.Message;}
     return RedirectToAction(nameof(Index));
+ }
+
+ [HttpPost,ValidateAntiForgeryToken]
+ public async Task<IActionResult> YeuCauDoiHang(int id,string lyDoDoi,[FromServices] VanChuyenService vcService){
+    try{
+        await vcService.KhachYeuCauDoiHangAsync(id,Tk(),lyDoDoi);
+        TempData["ThongBao"]=$"Đã gửi yêu cầu đổi hàng cho đơn #{id}. Nhân viên sẽ duyệt và điều phối vận chuyển.";
+    }catch(InvalidOperationException ex){TempData["ThongBaoLoi"]=ex.Message;}
+    return RedirectToAction(nameof(Details),new{id});
  }
 
  [HttpPost,ValidateAntiForgeryToken]

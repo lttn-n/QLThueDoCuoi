@@ -38,4 +38,28 @@
     const dlg = document.getElementById(b.dataset.openHuy); if (!dlg) return;
     show(dlg, 'info'); dlg.showModal(); document.documentElement.classList.add('dt-lock');
   }));
+
+  // Modal chi tiết đơn hàng giữa màn hình (nền blur + lộ trình vận chuyển)
+  const detailModal = document.getElementById('dt-detail-modal');
+  if (detailModal) {
+    detailModal.addEventListener('click', e => {
+      if (e.target === detailModal || e.target.closest('[data-lux-close]')) detailModal.close();
+    });
+    detailModal.addEventListener('close', () => {
+      document.documentElement.classList.remove('dt-lock');
+    });
+    document.querySelectorAll('[data-open-detail]').forEach(btn => btn.addEventListener('click', async () => {
+      const id = btn.dataset.openDetail;
+      detailModal.innerHTML = '<div class="lux-modal-head"><h2>Đang tải đơn #' + id + '...</h2><button type="button" class="lux-modal-close" data-lux-close>×</button></div><div class="lux-modal-body"><p>Vui lòng chờ trong giây lát...</p></div>';
+      detailModal.showModal();
+      document.documentElement.classList.add('dt-lock');
+      try {
+        const res = await fetch('/DonThue/ChiTietModal/' + encodeURIComponent(id), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!res.ok) throw new Error();
+        detailModal.innerHTML = await res.text();
+      } catch {
+        detailModal.innerHTML = '<div class="lux-modal-head"><h2>Không tải được đơn #' + id + '</h2><button type="button" class="lux-modal-close" data-lux-close>×</button></div><div class="lux-modal-body"><p>Vui lòng thử lại hoặc mở <a href="/DonThue/Details/' + id + '">trang chi tiết</a>.</p></div>';
+      }
+    }));
+  }
 })();

@@ -186,6 +186,30 @@ public class TaiKhoanController(ITaiKhoanService dichVu, ILogger<TaiKhoanControl
     }
 
     [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> ThongBaoJson([FromServices] QLThueDoCuoi.Repositories.NhanVienDb db)
+    {
+        var ma = MaHienTai();
+        if (ma == 0) return Json(Array.Empty<object>());
+        var rows = await db.Query("""
+            SELECT TOP 10 MaThongBao, MaDonThue, LoaiThongBao, TieuDe, NoiDung, NgayGui
+            FROM dbo.ThongBaoEmail
+            WHERE MaTaiKhoan = @tk
+            ORDER BY MaThongBao DESC
+            """, ("@tk", ma));
+        Response.Headers.CacheControl = "no-store";
+        return Json(rows.Select(r => new
+        {
+            id = r["MaThongBao"],
+            maDon = r["MaDonThue"],
+            loai = Convert.ToString(r["LoaiThongBao"]),
+            tieuDe = Convert.ToString(r["TieuDe"]),
+            noiDung = Convert.ToString(r["NoiDung"]),
+            ngay = r["NgayGui"] is DateTime d ? d.AddHours(7).ToString("dd/MM HH:mm") : ""
+        }));
+    }
+
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> Logout()
     {
@@ -243,6 +267,7 @@ public class TaiKhoanController(ITaiKhoanService dichVu, ILogger<TaiKhoanControl
         {
             "ADMIN" => RedirectToAction("Index", "Home", new { area = "Admin" }),
             "NHANVIEN" => RedirectToAction("Index", "Home", new { area = "NhanVien" }),
+            "VANCHUYEN" => RedirectToAction("Index", "Home", new { area = "VanChuyen" }),
             _ => RedirectToAction("Index", "Home", new { area = "" })
         };
     }

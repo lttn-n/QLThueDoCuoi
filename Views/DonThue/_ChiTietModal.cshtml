@@ -1,0 +1,103 @@
+@using System
+@using System.Collections.Generic
+@using QLThueDoCuoi.ViewModels
+@model Dictionary<string,object?>
+@{
+    var don = (DonView)ViewBag.DonView;
+    var loTrinh = ViewBag.LoTrinhVanChuyen as List<Dictionary<string,object?>> ?? new();
+    var emails = ViewBag.ThongBaoEmail as List<Dictionary<string,object?>> ?? new();
+    var anhXacNhan = loTrinh.Select(x => Convert.ToString(x.GetValueOrDefault("AnhXacNhan"))).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
+    var dangGiao = loTrinh.Any(x => Convert.ToString(x.GetValueOrDefault("TrangThaiVanChuyen")) == "DANG_THUC_HIEN");
+}
+<div class="lux-modal-head">
+    <div style="display:flex;align-items:center;gap:14px;">
+        <span class="lux-wax-seal" aria-hidden="true">✦<small>ROYAL</small></span>
+        <div>
+            <span class="eyebrow" style="margin-bottom:2px;">THIỆP HOÀNG GIA · CHI TIẾT ĐƠN</span>
+            <h2>Đơn thuê #@don.Id</h2>
+        </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=64x64&data=@Uri.EscapeDataString($"DRAGNEEL-DON-{don.Id}")" alt="QR Đơn #@don.Id" title="Mã QR tra cứu đơn #@don.Id" style="width:48px;height:48px;border-radius:8px;border:1px solid rgba(140,107,72,.3);background:#fff;padding:2px;" />
+        <button type="button" class="lux-modal-close" data-lux-close aria-label="Đóng">×</button>
+    </div>
+</div>
+<div class="lux-modal-body">
+    <partial name="_DonStepper" model="(don.TrangThai, dangGiao)" />
+    <div class="dt-detail-card"><partial name="_DonInfo" model="don" /></div>
+
+    @if (loTrinh.Count > 0 || Equals(Model.GetValueOrDefault("HinhThucNhan"), "GIAOHANG"))
+    {
+        <div class="dt-detail-card">
+            <h3 style="margin:0 0 12px;font-size:17px;">Lộ trình vận chuyển</h3>
+            @if (loTrinh.Count == 0)
+            {
+                <p style="margin:0;opacity:.8;">Đơn hàng đang chờ nhân viên duyệt để chuyển sang bộ phận vận chuyển.</p>
+            }
+            else
+            {
+                <ul class="lux-timeline">
+                    @foreach (var lt in loTrinh)
+                    {
+                        var tg = lt["ThoiGian"] is DateTime d ? d.AddHours(7).ToString("dd/MM/yyyy HH:mm") : "";
+                        <li>
+                            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                                <strong>@lt["CotMoc"]</strong>
+                                <small>@tg</small>
+                            </div>
+                            <div style="margin-top:4px;">Vị trí: <b>@lt["ViTri"]</b></div>
+                            @if (!string.IsNullOrWhiteSpace(Convert.ToString(lt["GhiChu"])))
+                            {
+                                <div style="margin-top:2px;font-size:13px;opacity:.85;">@lt["GhiChu"]</div>
+                            }
+                        </li>
+                    }
+                </ul>
+                @if (!string.IsNullOrWhiteSpace(anhXacNhan))
+                {
+                    <div style="margin-top:12px;">
+                        <p style="margin:0 0 6px;font-weight:600;">Ảnh xác nhận đã giao hàng:</p>
+                        <a href="@anhXacNhan" target="_blank"><img src="@anhXacNhan" alt="Ảnh xác nhận giao hàng" style="max-width:220px;border-radius:10px;border:1px solid rgba(0,0,0,.15);" /></a>
+                    </div>
+                }
+            }
+        </div>
+    }
+
+    @if (emails.Count > 0)
+    {
+        <div class="dt-detail-card">
+            <h3 style="margin:0 0 12px;font-size:17px;">Thông báo Email đã gửi</h3>
+            <ul style="list-style:none;margin:0;padding:0;display:grid;gap:8px;">
+                @foreach (var em in emails)
+                {
+                    var ngayGui = em["NgayGui"] is DateTime d ? d.AddHours(7).ToString("dd/MM/yyyy HH:mm") : "";
+                    <li style="padding:10px 12px;border:1px solid rgba(139,107,82,.25);border-radius:10px;">
+                        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                            <strong>@em["TieuDe"]</strong>
+                            <small>@ngayGui</small>
+                        </div>
+                        <p style="margin:6px 0 0;white-space:pre-line;font-size:13px;">@em["NoiDung"]</p>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (don.TrangThai == "DANG_THUE")
+    {
+        <div class="dt-detail-card">
+            <h3 style="margin:0 0 8px;font-size:16px;">Yêu cầu đổi hàng / đổi size</h3>
+            <form asp-controller="DonThue" asp-action="YeuCauDoiHang" method="post" style="display:grid;gap:8px;">
+                <input type="hidden" name="id" value="@don.Id" />
+                <textarea name="lyDoDoi" rows="2" maxlength="1000" placeholder="Nhập lý do đổi hàng (bắt buộc)..." required style="padding:9px 12px;border-radius:10px;border:1px solid rgba(140,107,72,.35);background:transparent;color:inherit;"></textarea>
+                <div><button type="submit" class="dt-btn dt-btn-primary">Gửi yêu cầu đổi hàng</button></div>
+            </form>
+        </div>
+    }
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <a class="dt-btn" href="@Url.Action("Details", "DonThue", new { id = don.Id })">Mở trang thanh toán / toàn màn hình</a>
+        <button type="button" class="dt-btn dt-btn-primary" data-lux-close>Đóng</button>
+    </div>
+</div>

@@ -1,95 +1,116 @@
-@{ ViewBag.Title = "Thông tin sản phẩm"; ViewBag.PageKey = "admin_product_form"; Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml"; }
-@* Khung giao diện: dữ liệu mẫu tĩnh. Nhóm phụ trách thay bằng Model lấy từ SQL; chưa có xử lý ghi dữ liệu. *@
+@model Dictionary<string, object?>
+@{
+    var loaiList = ViewBag.LoaiList as List<Dictionary<string, object?>> ?? new();
+    string V(string k) => Convert.ToString(Model.GetValueOrDefault(k)) ?? "";
+    var isEdit = int.TryParse(V("MaSanPham"), out var id) && id > 0;
+    ViewBag.Title = isEdit ? $"Sửa sản phẩm #{id}" : "Thêm sản phẩm";
+    ViewBag.PageKey = "admin_product_form";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var curLoai = int.TryParse(V("MaLoaiSanPham"), out var lId) ? lId : 0;
+    var noiBat = Model.GetValueOrDefault("NoiBat") is bool nb && nb;
+    var trangThai = Model.GetValueOrDefault("TrangThai") is bool tt ? tt : true;
+}
+
 <div class="page-head">
-<div>
-<span class="eyebrow">DRAGNEEL / QUẢN TRỊ</span>
-<h1>Thông tin sản phẩm</h1>
-<p>Điền mẫu thiết kế, giá gói và các cờ hiển thị.</p>
+    <div>
+        <span class="eyebrow">DRAGNEEL / QUẢN TRỊ</span>
+        <h1>@(isEdit ? $"Sửa sản phẩm #{id}" : "Thêm sản phẩm mới")</h1>
+        <p>Lưu trực tiếp vào bảng SanPham trong SQL Server.</p>
+    </div>
+    <a class="btn" href="@Url.Action("Index", "SanPham", new { area = "Admin" })">Quay lại danh sách</a>
 </div>
-<a class="btn" href="@Url.Action("Index", "SanPham", new { area = "Admin" })">← Danh sách</a>
-</div>
-<form data-ui-only>
-<div class="split">
-<div class="card">
-<h2>Thông tin cơ bản</h2>
-<div class="form-grid">
-<label class="field">
-<span>Tên sản phẩm</span>
-<input type="text" name="TenSanPham" value="Váy cưới Élodie" />
-</label>
-<label class="field">
-<span>Danh mục</span>
-<select name="MaLoaiSanPham">
-<option>Váy cưới</option>
-<option>Vest chú rể</option>
-<option>Áo dài</option>
-<option>Phụ kiện</option>
-</select>
-</label>
-<label class="field">
-<span>Slug</span>
-<input type="text" name="Slug" value="vay-cuoi-elodie" />
-</label>
-<label class="field">
-<span>Chất liệu</span>
-<input type="text" name="ChatLieu" value="Organza" />
-</label>
-<label class="field full">
-<span>Mô tả ngắn</span>
-<textarea name="MoTaNgan">Thiết kế thanh lịch với phom dáng chữ A.</textarea>
-</label>
-</div>
-<h3 style="margin-top:25px">Giá và thời gian thuê</h3>
-<div class="form-grid">
-<label class="field">
-<span>Giá thuê gói (đ)</span>
-<input type="number" name="GiaThue" value="2800000" min="0"/>
-</label>
-<label class="field">
-<span>Số ngày trong gói</span>
-<input type="number" name="SoNgayThueTrongGoi" value="3" min="1"/>
-</label>
-<label class="field">
-<span>Giá thêm ngày (đ)</span>
-<input type="number" name="GiaThueMoiNgayThem" value="400000" min="0"/>
-</label>
-<label class="field">
-<span>Tiền cọc (đ)</span>
-<input type="number" name="TienCoc" value="2000000" min="0"/>
-</label>
-</div>
-<div class="form-actions">
-<div class="checkboxes">
-<label>
-<input type="checkbox" name="HienThi" checked/>Hiển thị sản phẩm</label>
-<label>
-<input type="checkbox" name="NoiBat" checked/>Sản phẩm nổi bật</label>
-</div>
-</div>
-</div>
-<div class="card">
-<h2>Hình ảnh sản phẩm</h2>
-<div class="image-upload">
-<div>
-<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M5 8h14l1 13H4L5 8Z"/>
-<path d="M9 9V6a3 3 0 0 1 6 0v3"/>
-</svg>
-<p>Chọn ảnh đại diện</p>
-<input type="file" name="HinhAnh" accept="image/*" aria-label="Chọn ảnh sản phẩm"/>
-</div>
-</div>
-<h3 style="margin-top:25px">Ảnh đại diện</h3>
-<div class="checkboxes">
-<label>
-<input type="radio" name="AnhDaiDien" checked/>Dùng ảnh đầu tiên</label>
-<label>
-<input type="radio" name="AnhDaiDien"/>Chọn trong thư viện</label>
-</div>
-</div>
-</div>
-<div class="form-actions">
-<button type="button" class="btn primary" disabled aria-disabled="true">Lưu sản phẩm</button>
-<a class="btn" href="@Url.Action("Index", "SanPham", new { area = "Admin" })">Hủy</a>
-</div>
+
+@if (TempData["Error"] is string err) { <p class="my-error" role="alert">@err</p> }
+
+<form asp-action="Save" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="maSanPham" value="@(isEdit ? id : "")" />
+    <div class="split">
+        <div class="card">
+            <h2>Thông tin cơ bản</h2>
+            <div class="form-grid">
+                <label class="field">
+                    <span>Tên sản phẩm</span>
+                    <input type="text" name="tenSanPham" value="@V("TenSanPham")" maxlength="200" required />
+                </label>
+                <label class="field">
+                    <span>Danh mục</span>
+                    <select name="maLoaiSanPham" required>
+                        @foreach (var l in loaiList)
+                        {
+                            var m = Convert.ToInt32(l["MaLoaiSanPham"]);
+                            <option value="@m" selected="@(curLoai == m)">@l["TenLoaiSanPham"]</option>
+                        }
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Kích thước</span>
+                    <input type="text" name="kichThuoc" value="@(string.IsNullOrWhiteSpace(V("KichThuoc")) ? "M" : V("KichThuoc"))" maxlength="30" required />
+                </label>
+                <label class="field">
+                    <span>Màu sắc</span>
+                    <input type="text" name="mauSac" value="@V("MauSac")" maxlength="50" />
+                </label>
+                <label class="field">
+                    <span>Nhãn hiển thị (VD: Mới, Bán chạy)</span>
+                    <input type="text" name="nhanHienThi" value="@V("NhanHienThi")" maxlength="50" />
+                </label>
+                <label class="field full">
+                    <span>Mô tả</span>
+                    <textarea name="moTa" rows="3" maxlength="2000">@V("MoTa")</textarea>
+                </label>
+            </div>
+
+            <h3 style="margin-top:22px;">Giá và thời gian thuê</h3>
+            <div class="form-grid">
+                <label class="field">
+                    <span>Giá thuê gói (đ)</span>
+                    <input type="number" name="giaThueGoi" value="@(string.IsNullOrWhiteSpace(V("GiaThueGoi")) ? "2500000" : Convert.ToDecimal(Model["GiaThueGoi"]).ToString("0"))" min="0" required />
+                </label>
+                <label class="field">
+                    <span>Số ngày trong gói</span>
+                    <input type="number" name="soNgayThueTrongGoi" value="@(string.IsNullOrWhiteSpace(V("SoNgayThueTrongGoi")) ? "3" : V("SoNgayThueTrongGoi"))" min="1" required />
+                </label>
+                <label class="field">
+                    <span>Giá thêm ngày (đ)</span>
+                    <input type="number" name="giaThueMoiNgayThem" value="@(string.IsNullOrWhiteSpace(V("GiaThueMoiNgayThem")) ? "400000" : Convert.ToDecimal(Model["GiaThueMoiNgayThem"]).ToString("0"))" min="0" required />
+                </label>
+                <label class="field">
+                    <span>Tiền cọc (đ)</span>
+                    <input type="number" name="tienCoc" value="@(string.IsNullOrWhiteSpace(V("TienCoc")) ? "1500000" : Convert.ToDecimal(Model["TienCoc"]).ToString("0"))" min="0" required />
+                </label>
+                <label class="field">
+                    <span>Giá khuyến mãi (nếu có)</span>
+                    <input type="number" name="giaKhuyenMai" value="@(Model.GetValueOrDefault("GiaKhuyenMai") is decimal km ? km.ToString("0") : "")" min="0" />
+                </label>
+            </div>
+
+            <div class="form-actions" style="margin-top:16px;">
+                <div class="checkboxes">
+                    <label><input type="checkbox" name="trangThai" value="true" checked="@trangThai" /> Đang cho thuê</label>
+                    <label><input type="checkbox" name="noiBat" value="true" checked="@noiBat" /> Sản phẩm nổi bật</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Hình ảnh sản phẩm</h2>
+            @if (!string.IsNullOrWhiteSpace(V("DuongDanAnh")))
+            {
+                <img src="@Url.Content("~" + V("DuongDanAnh"))" alt="Ảnh hiện tại" style="max-width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:12px;" />
+            }
+            <label class="field">
+                <span>Đường dẫn ảnh (VD: /images/san-pham/vay-cuoi/1.jpg)</span>
+                <input type="text" name="duongDanAnh" value="@V("DuongDanAnh")" maxlength="500" />
+            </label>
+            <label class="field" style="margin-top:12px;">
+                <span>Hoặc tải ảnh mới lên</span>
+                <input type="file" name="anhUpload" accept="image/*" />
+            </label>
+        </div>
+    </div>
+
+    <div class="form-actions" style="margin-top:16px;">
+        <button type="submit" class="btn primary">Lưu sản phẩm</button>
+        <a class="btn" href="@Url.Action("Index", "SanPham", new { area = "Admin" })">Hủy</a>
+    </div>
 </form>

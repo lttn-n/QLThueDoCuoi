@@ -8,12 +8,14 @@
     <title>@ViewBag.Title · DRAGNEEL</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Great+Vibes&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Dancing+Script:wght@500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500&display=swap" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/dragneel-shared.css" asp-append-version="true" />
     @await RenderSectionAsync("styles", required: false)
     <link rel="stylesheet" href="~/css/confirm.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/theme-dark.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dragneel-luxury.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/chatbot.css" asp-append-version="true" />
 </head>
 <body data-page="@ViewBag.PageKey">
     <div id="bar" aria-hidden="true"></div>
@@ -23,9 +25,15 @@
     <main id="main-content">@RenderBody()</main>
     @await Html.PartialAsync("_Footer")
     @await Html.PartialAsync("_LienHeNhanh")
+    @await Html.PartialAsync("_ChatBot")
+    <dialog class="lux-modal" id="lux-quick-view" aria-label="Xem nhanh trang phục"></dialog>
     <script src="~/js/confirm.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/dragneel-shared.js" asp-append-version="true"></script>
+    <script src="~/js/quick-view.js" asp-append-version="true"></script>
+    <script src="~/js/dragneel-motion.js" asp-append-version="true"></script>
+    <script src="~/js/dragneel-shop-tools.js" asp-append-version="true"></script>
+    <script src="~/js/chatbot.js" asp-append-version="true"></script>
     @await RenderSectionAsync("scripts", required: false)
 </body>
 </html>

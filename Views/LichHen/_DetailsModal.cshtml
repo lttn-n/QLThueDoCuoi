@@ -1,0 +1,50 @@
+@using System
+@using System.Collections.Generic
+@model Dictionary<string, object?>
+@{
+    string V(string key) => Convert.ToString(Model.GetValueOrDefault(key)) ?? "";
+    string Status(string value) => value switch
+    {
+        "CHO_XAC_NHAN" => "Chờ xác nhận",
+        "DA_XAC_NHAN" => "Đã xác nhận",
+        "DA_HUY" => "Đã hủy",
+        "HOAN_THANH" => "Hoàn thành",
+        _ => value.Replace("_", " ")
+    };
+    var trangThai = V("TrangThai");
+    var ma = V("MaLichHen").PadLeft(4, '0');
+}
+<div class="lux-modal-head">
+    <div>
+        <small style="letter-spacing:.14em;color:var(--lux-gold-dark);font-weight:700;">✦ THIỆP MỜI THỬ ĐỒ HOÀNG GIA · LH@(ma)</small>
+        <h2 style="margin:2px 0 0;">Chi tiết lịch hẹn #@V("MaLichHen")</h2>
+    </div>
+    <button type="button" class="lux-modal-close" data-lux-close aria-label="Đóng">×</button>
+</div>
+<div class="lux-modal-body">
+    <div class="diem-card lux-filigree lux-sheen" style="position:relative;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+            <span class="lux-wax-seal" aria-hidden="true">✦<small>PASS</small></span>
+            <div>
+                <span class="diem-eyebrow" style="margin-bottom:2px;">DRAGNEEL ROYAL FITTING PASS</span>
+                <h3 style="margin:0;font-size:20px;">@V("TenSanPham")</h3>
+            </div>
+        </div>
+        <p style="margin:6px 0;"><b>Chi nhánh:</b> @V("TenChiNhanh")</p>
+        <p style="margin:6px 0;"><b>Địa chỉ:</b> @V("DiaChi")</p>
+        <p style="margin:6px 0;"><b>Ngày giờ hẹn:</b> @Convert.ToDateTime(Model["ThoiDiemHen"]).AddHours(7).ToString("dd/MM/yyyy · HH:mm") (Giờ Việt Nam)</p>
+        <p style="margin:6px 0;"><b>Người liên hệ:</b> @V("HoTenLienHe") · @V("SoDienThoaiLienHe")</p>
+        <p style="margin:6px 0 0;"><b>Trạng thái:</b> <span class="lh-status" data-status="@trangThai">@Status(trangThai)</span></p>
+    </div>
+
+    @if (new[] { "CHO_XAC_NHAN", "DA_XAC_NHAN" }.Contains(trangThai))
+    {
+        <form asp-action="Cancel" method="post" class="diem-form" data-confirm="Bạn có chắc muốn hủy lịch hẹn này?">
+            <input type="hidden" name="id" value="@Model["MaLichHen"]" />
+            <label>Lý do hủy lịch (bắt buộc)
+                <textarea name="lyDo" rows="2" maxlength="2000" placeholder="Nhập lý do nếu bạn muốn hủy lịch hẹn..." required></textarea>
+            </label>
+            <button type="submit" class="btn primary small" style="margin-top:8px;">Xác nhận hủy lịch</button>
+        </form>
+    }
+</div>

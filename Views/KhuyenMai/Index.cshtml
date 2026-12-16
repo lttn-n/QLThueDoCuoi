@@ -2,20 +2,59 @@
 @using System.Collections.Generic
 @using System.Globalization
 @model List<Dictionary<string,object?>>
-@{ string V(Dictionary<string,object?> r,string k)=>Convert.ToString(r.GetValueOrDefault(k))??"";
-   string Money(object? v)=>Convert.ToDecimal(v??0).ToString("N0",CultureInfo.GetCultureInfo("vi-VN"))+" đ"; }
+@{
+    string V(Dictionary<string,object?> r,string k)=>Convert.ToString(r.GetValueOrDefault(k))??"";
+    string Money(object? v)=>Convert.ToDecimal(v??0).ToString("N0",CultureInfo.GetCultureInfo("vi-VN"))+" đ";
+}
 <link rel="stylesheet" href="~/css/diem-trang.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/khuyenmai.css" asp-append-version="true" />
 <main class="diem-page"><div class="diem-wrap">
 <p class="diem-eyebrow">DRAGNEEL WEDDING RENTAL · SPECIAL OFFERS</p>
-<h1 class="diem-title">Ưu đãi dành riêng cho bạn</h1><p class="diem-lead">Khám phá những ưu đãi đang áp dụng cho ngày trọng đại.</p>
+<h1 class="diem-title">Ưu đãi dành riêng cho bạn</h1><p class="diem-lead">Khám phá những ưu đãi hoàng gia đang áp dụng cho ngày trọng đại.</p>
 @if(Model.Count==0){<div class="diem-empty">Hiện chưa có ưu đãi đang áp dụng.</div>}
-else {<div class="diem-promo-grid">@foreach(var r in Model){
- <article class="diem-promo-card"><p class="diem-eyebrow">ƯU ĐÃI CÓ THỜI HẠN</p><h2>@V(r,"TenKhuyenMai")</h2>
- <div class="diem-promo-value">@(V(r,"HinhThucGiam")=="PHANTRAM" ? V(r,"GiaTriGiam").TrimEnd('0').TrimEnd('.')+"%" : Money(r.GetValueOrDefault("GiaTriGiam")))</div>
- <div class="diem-promo-code">@V(r,"MaUuDai")</div>
- <p>Áp dụng cho đơn từ <strong>@Money(r.GetValueOrDefault("GiaTriDonToiThieu"))</strong></p>
- @if(r.GetValueOrDefault("SoTienGiamToiDa") is not null){<p>Giảm tối đa @Money(r["SoTienGiamToiDa"])</p>}
- <p>Hạn sử dụng: @Convert.ToDateTime(r["NgayKetThuc"]).AddHours(7).ToString("dd/MM/yyyy HH:mm") (giờ Việt Nam)</p>
- </article> }</div>}
+else {
+<div class="diem-promo-grid">@foreach(var r in Model){
+    var ktUtc = Convert.ToDateTime(r["NgayKetThuc"]);
+    var conLai = ktUtc - DateTime.UtcNow;
+    var cdText = conLai.TotalHours > 24 ? $"Còn {(int)conLai.TotalDays} ngày {conLai.Hours} giờ" : conLai.TotalMinutes > 0 ? $"Còn {(int)conLai.TotalHours} giờ {conLai.Minutes} phút" : "Sắp kết thúc";
+    var giamHien = V(r,"HinhThucGiam")=="PHANTRAM" ? V(r,"GiaTriGiam").TrimEnd('0').TrimEnd('.')+"%" : Money(r.GetValueOrDefault("GiaTriGiam"));
+ <article class="diem-promo-card lux-filigree lux-sheen">
+     <p class="diem-eyebrow">ƯU ĐÃI CÓ THỜI HẠN · @cdText</p>
+     <h2>@V(r,"TenKhuyenMai")</h2>
+     <div class="diem-promo-value">@giamHien</div>
+     <div class="diem-promo-code">
+         <span>@V(r,"MaUuDai")</span>
+         <button type="button" class="lux-copy-code" onclick="navigator.clipboard?.writeText('@V(r,"MaUuDai")');this.textContent='Đã chép ✓';setTimeout(()=>this.textContent='Sao chép',1800)">Sao chép</button>
+     </div>
+     <p>Áp dụng cho đơn từ <strong>@Money(r.GetValueOrDefault("GiaTriDonToiThieu"))</strong></p>
+     @if(r.GetValueOrDefault("SoTienGiamToiDa") is not null){<p>Giảm tối đa @Money(r["SoTienGiamToiDa"])</p>}
+     <p>Hạn sử dụng: @ktUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm") (giờ VN)</p>
+     <button type="button" class="btn small" style="margin-top:8px;" data-promo-card data-code="@V(r,"MaUuDai")" data-title="@V(r,"TenKhuyenMai")" data-val="@giamHien">Xem thiệp ưu đãi</button>
+ </article>
+}</div>
+}
 </div></main>
+@section scripts {
+<script>
+(() => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'lux-modal';
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-lux-close]')) dlg.close(); });
+    document.querySelectorAll('[data-promo-card]').forEach(btn => btn.addEventListener('click', () => {
+        dlg.innerHTML = `
+            <div class="lux-modal-head">
+                <div style="display:flex;align-items:center;gap:12px;"><span class="lux-wax-seal">✦<small>GIFT</small></span><div><span class="eyebrow" style="margin-bottom:2px;">THIỆP ƯU ĐÃI HOÀNG GIA</span><h2>${btn.dataset.title}</h2></div></div>
+                <button type="button" class="lux-modal-close" data-lux-close>×</button>
+            </div>
+            <div class="lux-modal-body" style="text-align:center;padding:28px;">
+                <p style="font-size:14px;opacity:.8;">Trân trọng gửi tặng quý khách mã ưu đãi đặc biệt:</p>
+                <div style="font-size:44px;font-weight:700;color:var(--lux-gold-dark);margin:8px 0;">${btn.dataset.val}</div>
+                <div style="display:inline-block;padding:12px 28px;border:2px dashed #b89164;border-radius:14px;font-size:20px;font-weight:700;letter-spacing:2px;">${btn.dataset.code}</div>
+                <p style="margin-top:16px;font-size:13px;opacity:.75;">Nhập mã này ở bước Thanh toán / Giỏ thuê để được áp dụng ngay.</p>
+            </div>`;
+        dlg.showModal();
+    }));
+})();
+</script>
+}

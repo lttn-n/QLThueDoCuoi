@@ -1,5 +1,14 @@
 @model QLThueDoCuoi.Models.ErrorViewModel
 @{ ViewBag.Title = "Có lỗi xảy ra"; }
-<section class="container section"><span class="eyebrow">DRAGNEEL</span><h1>Chưa thể tải trang này</h1><p>Em vui lòng thử lại sau.</p>
-@if (Model.ShowRequestId) { <p>Mã yêu cầu: <code>@Model.RequestId</code></p> }
-<a class="btn" asp-area="" asp-controller="Home" asp-action="Index">Về trang chủ</a></section>
+<section class="container section">
+    <div class="lux-error-card">
+        <span class="lux-wax-seal" aria-hidden="true">✦<small>OOPS</small></span>
+        <span class="eyebrow" style="margin-top:14px;">DRAGNEEL WEDDING ATELIER</span>
+        <h1>Chưa thể tải trang này</h1>
+        <p>Có sự cố nhỏ xảy ra khi kết nối. Bạn vui lòng thử lại sau ít phút hoặc quay về trang chủ nhé.</p>
+        @if (Model.ShowRequestId) { <p style="font-size:12px;opacity:.7;">Mã yêu cầu: <code>@Model.RequestId</code></p> }
+        <div style="margin-top:18px;">
+            <a class="btn primary" asp-area="" asp-controller="Home" asp-action="Index">Quay về Trang chủ</a>
+        </div>
+    </div>
+</section>

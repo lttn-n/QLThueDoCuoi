@@ -52,7 +52,7 @@
 
                     <a class="lh-primary"
                        asp-action="Create">
-                        Đặt lịch mới ↗
+                        Đặt lịch mới
                     </a>
                 </div>
 
@@ -111,7 +111,7 @@
 
                         var anh = V(r, "AnhSanPham");
 
-                        <article class="lh-card"
+                        <article class="lh-card lux-filigree lux-sheen"
                                  data-status="@trangThai">
 
                             <div class="lh-card-top">
@@ -166,16 +166,25 @@
 
                             <div class="lh-card-bottom">
                                 <p>
-                                    Bạn có thể xem thông tin chi tiết
-                                    của buổi hẹn tại đây.
+                                    ✦ Thiệp mời thử đồ Hoàng gia · Quản lý lịch hẹn trực tiếp tại đây.
                                 </p>
 
                                 <div class="lh-card-actions">
                                     <a class="lh-outline"
                                        asp-action="Details"
-                                       asp-route-id='@r["MaLichHen"]'>
-                                        Xem chi tiết ↗
+                                       asp-route-id='@r["MaLichHen"]'
+                                       data-lh-detail="@r["MaLichHen"]">
+                                        Xem chi tiết
                                     </a>
+                                    @if (trangThai == "CHO_XAC_NHAN" || trangThai == "DA_XAC_NHAN")
+                                    {
+                                        <button type="button"
+                                                class="lh-cancel-btn"
+                                                data-lh-cancel="@r["MaLichHen"]"
+                                                data-lh-name="@V(r, "TenSanPham")">
+                                            Hủy lịch
+                                        </button>
+                                    }
                                 </div>
                             </div>
 
@@ -229,6 +238,61 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             if (empty) empty.hidden = count > 0;
+        });
+    });
+
+    // Mở Chi tiết lịch hẹn dạng thiệp form giữa web (modal + blur nền)
+    const detailDlg = document.createElement("dialog");
+    detailDlg.className = "lux-modal";
+    document.body.appendChild(detailDlg);
+    detailDlg.addEventListener("click", e => {
+        if (e.target === detailDlg || e.target.closest("[data-lux-close]")) detailDlg.close();
+    });
+
+    document.querySelectorAll("[data-lh-detail]").forEach(link => {
+        link.addEventListener("click", async e => {
+            e.preventDefault();
+            const id = link.dataset.lhDetail;
+            detailDlg.innerHTML = '<div class="lux-modal-body"><p style="padding:20px;text-align:center;">Đang mở thiệp lịch hẹn...</p></div>';
+            detailDlg.showModal();
+            try {
+                const res = await fetch(`/LichHen/DetailsModal/${id}`);
+                if (!res.ok) throw new Error();
+                detailDlg.innerHTML = await res.text();
+            } catch {
+                window.location.href = link.href;
+            }
+        });
+    });
+
+    // Mở Form Hủy lịch ngay giữa web khi bấm nút Hủy lịch kế bên Xem chi tiết
+    document.querySelectorAll("[data-lh-cancel]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const id = btn.dataset.lhCancel;
+            const name = btn.dataset.lhName || "buổi thử đồ";
+            const code = "LH" + String(id).padStart(4, "0");
+            detailDlg.innerHTML = `
+                <div class="lux-modal-head">
+                    <div>
+                        <small style="letter-spacing:.14em;color:var(--lux-gold-dark);font-weight:700;">✦ QUẢN LÝ LỊCH HẸN · ${code}</small>
+                        <h2 style="margin:2px 0 0;">Hủy lịch hẹn thử đồ</h2>
+                    </div>
+                    <button type="button" class="lux-modal-close" data-lux-close aria-label="Đóng">×</button>
+                </div>
+                <div class="lux-modal-body">
+                    <p style="margin:0 0 12px;">Bạn đang yêu cầu hủy lịch thử mẫu <strong>${name}</strong>.</p>
+                    <form action="/LichHen/Cancel" method="post" class="diem-form">
+                        <input type="hidden" name="id" value="${id}" />
+                        <label>Lý do hủy lịch (bắt buộc)
+                            <textarea name="lyDo" rows="3" maxlength="2000" placeholder="Vui lòng nhập lý do hủy lịch hẹn..." required></textarea>
+                        </label>
+                        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+                            <button type="button" class="btn" data-lux-close>Giữ lại lịch</button>
+                            <button type="submit" class="btn primary">Xác nhận hủy lịch</button>
+                        </div>
+                    </form>
+                </div>`;
+            detailDlg.showModal();
         });
     });
 });

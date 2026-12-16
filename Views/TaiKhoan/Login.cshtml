@@ -1,6 +1,12 @@
 @model DangNhapViewModel
 @{ ViewBag.Title = "Đăng nhập"; ViewBag.PageKey = "login"; Layout = "~/Views/Shared/_LayoutKhachHang.cshtml"; }
 <div class="container">
+<div class="lux-auth-split">
+<div class="lux-auth-art">
+    <div class="lux-auth-arch"><img src="@Url.Content("~/images/trang-chu/ngay-cuoi.jpg")" alt="Dragneel Wedding" /></div>
+    <p class="script">Câu chuyện cổ tích của riêng bạn</p>
+    <small>Đăng nhập để theo dõi lộ trình đơn hàng, lịch thử đồ và ưu đãi dành riêng cho bạn.</small>
+</div>
 <div class="auth-wrap">
 <div class="card">
 <span class="eyebrow">CHÀO MỪNG TRỞ LẠI</span>
@@ -14,7 +20,7 @@
 <input type="hidden" asp-for="ReturnUrl" />
 <div class="field">
 <label asp-for="TenDangNhap"></label>
-<input asp-for="TenDangNhap" type="text" autocomplete="username" maxlength="254" pattern="[^@@\s]+@@[^@@\s]+\.[^@@\s]+|(\+?84|0)[0-9 .\-]{8,12}" data-msg-pattern="Nhập email hợp lệ hoặc số điện thoại 10 số (bắt đầu bằng 0)." required />
+<input asp-for="TenDangNhap" type="text" autocomplete="username" maxlength="254" required />
 <span asp-validation-for="TenDangNhap" class="field-error"></span>
 </div>
 <div class="field">
@@ -34,6 +40,7 @@
 </div>
 </form>
 <p>Chưa có tài khoản? <a href="@Url.Action("Register", "TaiKhoan", new { area = "" })">Đăng ký ngay</a></p>
+</div>
 </div>
 </div>
 </div>

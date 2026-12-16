@@ -1,0 +1,152 @@
+@model List<Dictionary<string, object?>>
+@{
+    ViewBag.Title = "Đổi hàng / Đổi size";
+    ViewBag.PageKey = "vc_exchange";
+    var donDangThue = ViewBag.DonDangThue as List<Dictionary<string, object?>> ?? new List<Dictionary<string, object?>>();
+}
+
+@functions {
+    string TenTrangThai(object? v) => Convert.ToString(v) switch
+    {
+        "CHO_DUYET" => "Chờ nhân viên duyệt",
+        "CHO_XU_LY" => "Đã duyệt · Chờ đi lấy đồ cũ",
+        "DANG_THUC_HIEN" => "Đang đi lấy đồ cũ",
+        "DA_LAY_VE_SHOP" => "Đã mang về shop · Chờ đồ mới",
+        "DA_GIAO_LAI" => "Đã nhận đồ mới · Đang giao khách",
+        "HOAN_THANH" => "Đã đổi xong",
+        "THAT_BAI" => "Đổi thất bại",
+        "DA_HUY" => "Đã từ chối",
+        _ => Convert.ToString(v) ?? ""
+    };
+
+    string NgayGio(object? v) => v is DateTime d ? d.AddHours(7).ToString("dd/MM/yyyy HH:mm") : "—";
+}
+
+<div class="page-head">
+    <div>
+        <span class="eyebrow">DRAGNEEL / VẬN CHUYỂN</span>
+        <h1>Đổi hàng / Đổi size tận nơi</h1>
+        <p>Quy trình 2 chiều: Khách yêu cầu → Nhân viên duyệt → Vận chuyển lấy đồ cũ về shop → Shop giao đồ mới → Vận chuyển giao lại cho khách.</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string err)
+{
+    <p class="my-error" role="alert">@err</p>
+}
+@if (TempData["Success"] is string ok)
+{
+    <p class="my-success" role="status">@ok</p>
+}
+
+<section style="margin-bottom:1.5rem;padding:1.1rem;border:1px solid rgba(140,107,72,.28);border-radius:14px;background:#fff;">
+    <h2 style="margin-top:0;">Tạo phiếu đổi hàng nhanh</h2>
+    @if (donDangThue.Count == 0)
+    {
+        <p>Hiện chưa có đơn nào ở trạng thái <b>Đang thuê</b> để tạo phiếu đổi hàng.</p>
+    }
+    else
+    {
+        <form class="my-form" asp-action="TaoPhieuDoiHang" method="post">
+            <label>
+                Chọn đơn đang thuê
+                <select name="maDonThue" required>
+                    @foreach (var d in donDangThue)
+                    {
+                        <option value="@(d["MaDonThue"])">Đơn #@(d["MaDonThue"]) · @(d["TenNguoiNhan"]) (@(d["SoDienThoaiNhan"]))</option>
+                    }
+                </select>
+            </label>
+            <label style="flex:1;min-width:220px;">
+                Nội dung cần đổi (size / mẫu / phụ kiện)
+                <input name="noiDungDoi" maxlength="1000" placeholder="VD: Đổi váy Élodie từ size S sang size M..." required />
+            </label>
+            <label style="min-width:200px;">
+                Địa chỉ đổi (bỏ trống nếu dùng địa chỉ đơn)
+                <input name="diaChi" maxlength="500" placeholder="Địa chỉ hẹn đổi..." />
+            </label>
+            <button type="submit" class="btn primary">Tạo phiếu đổi</button>
+        </form>
+    }
+</section>
+
+<div class="toolbar">
+    <input type="search" data-table-search="#vc-doihang-table" placeholder="Tìm phiếu đổi hàng..." />
+</div>
+
+<div class="table-wrap">
+    <table id="vc-doihang-table">
+        <thead>
+            <tr>
+                <th>Phiếu</th>
+                <th>Đơn thuê</th>
+                <th>Khách hàng</th>
+                <th>Địa chỉ</th>
+                <th>Lý do / Nội dung đổi</th>
+                <th>Trạng thái</th>
+                <th>Tạo lúc</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="8">Chưa có phiếu đổi hàng nào.</td></tr>
+            }
+            @foreach (var r in Model)
+            {
+                var tt = Convert.ToString(r["TrangThai"]);
+                <tr>
+                    <td>#@(r["MaVanChuyen"])</td>
+                    <td>
+                        <a href="@Url.Action("Details", "DonVanChuyen", new { area = "VanChuyen", id = r["MaDonThue"] })">Đơn #@(r["MaDonThue"])</a>
+                    </td>
+                    <td>@(r["TenNguoiLienHe"])<br /><small>@(r["SoDienThoaiLienHe"])</small></td>
+                    <td>@(r["DiaChi"] ?? "—")</td>
+                    <td>@(r["GhiChu"])</td>
+                    <td>
+                        @TenTrangThai(tt)
+                        @if (!string.IsNullOrWhiteSpace(Convert.ToString(r["LyDoThatBai"])))
+                        {
+                            <br /><small>Lý do: @(r["LyDoThatBai"])</small>
+                        }
+                    </td>
+                    <td>@NgayGio(r["NgayTao"])</td>
+                    <td>
+                        <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
+                            @if (tt == "CHO_XU_LY")
+                            {
+                                <form asp-action="CapNhatDoiHang" method="post" style="display:inline;">
+                                    <input type="hidden" name="maVanChuyen" value="@(r["MaVanChuyen"])" />
+                                    <input type="hidden" name="maDonThue" value="@(r["MaDonThue"])" />
+                                    <input type="hidden" name="thaoTac" value="batdau" />
+                                    <button type="submit" class="btn small primary">Đi lấy đồ cũ</button>
+                                </form>
+                            }
+                            else if (tt == "DANG_THUC_HIEN")
+                            {
+                                <form asp-action="CapNhatDoiHang" method="post" style="display:inline;">
+                                    <input type="hidden" name="maVanChuyen" value="@(r["MaVanChuyen"])" />
+                                    <input type="hidden" name="maDonThue" value="@(r["MaDonThue"])" />
+                                    <input type="hidden" name="thaoTac" value="ve_shop" />
+                                    <button type="submit" class="btn small primary">Đã mang về shop</button>
+                                </form>
+                            }
+                            else if (tt == "DA_GIAO_LAI")
+                            {
+                                <form asp-action="CapNhatDoiHang" method="post" style="display:inline;">
+                                    <input type="hidden" name="maVanChuyen" value="@(r["MaVanChuyen"])" />
+                                    <input type="hidden" name="maDonThue" value="@(r["MaDonThue"])" />
+                                    <input type="hidden" name="thaoTac" value="hoanthanh" />
+                                    <input type="hidden" name="tinhTrangHang" value="Đã giao hàng đổi mới tận tay khách hàng" />
+                                    <button type="submit" class="btn small primary" data-confirm="Xác nhận đã giao đồ mới cho khách?">Đã giao đồ mới cho khách</button>
+                                </form>
+                            }
+                            <a class="btn small" href="@Url.Action("Details", "DonVanChuyen", new { area = "VanChuyen", id = r["MaDonThue"] })">Chi tiết đơn</a>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
