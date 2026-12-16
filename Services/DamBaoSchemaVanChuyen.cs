@@ -154,6 +154,31 @@ public static class DamBaoSchemaVanChuyen
                 }
             }
 
+            // 1b. Đảm bảo tài khoản Admin (Admin123) và Nhân viên (NhanVien123) có mật khẩu chuẩn để đăng nhập test
+            foreach (var (emailRole, passRole, roleCode, hoTenRole, sdtRole) in new[]
+            {
+                ("admin@dragneel.vn", "Admin123", "ADMIN", "Quản trị Dragneel", "0900000001"),
+                ("nhanvien@dragneel.vn", "NhanVien123", "NHANVIEN", "Nhân viên Dragneel", "0900000002")
+            })
+            {
+                var tkRole = new TaiKhoan { HoTen = hoTenRole, Email = emailRole, SoDienThoai = sdtRole, VaiTro = roleCode, TrangThai = true };
+                var hashRole = hasher.HashPassword(tkRole, passRole);
+                await using var upRole = c.CreateCommand();
+                upRole.CommandText = """
+                    IF EXISTS (SELECT 1 FROM dbo.TaiKhoan WHERE Email = @email)
+                        UPDATE dbo.TaiKhoan SET MatKhauHash = @hash, TrangThai = 1 WHERE Email = @email;
+                    ELSE
+                        INSERT dbo.TaiKhoan(HoTen, Email, SoDienThoai, MatKhauHash, VaiTro, TrangThai)
+                        VALUES (@ten, @email, @sdt, @hash, @role, 1);
+                    """;
+                upRole.Parameters.Add(new SqlParameter("@ten", SqlDbType.NVarChar, 100) { Value = hoTenRole });
+                upRole.Parameters.Add(new SqlParameter("@email", SqlDbType.VarChar, 254) { Value = emailRole });
+                upRole.Parameters.Add(new SqlParameter("@sdt", SqlDbType.VarChar, 20) { Value = sdtRole });
+                upRole.Parameters.Add(new SqlParameter("@hash", SqlDbType.NVarChar, 500) { Value = hashRole });
+                upRole.Parameters.Add(new SqlParameter("@role", SqlDbType.VarChar, 20) { Value = roleCode });
+                await upRole.ExecuteNonQueryAsync();
+            }
+
             // 2. Seed tài khoản khách hàng test (khach4don@dragneel.vn / KhachTest123) kèm 4 đơn CHO_XAC_NHAN giao tận nơi
             int maKhachTest = 0;
             await using (var findCmd = c.CreateCommand())

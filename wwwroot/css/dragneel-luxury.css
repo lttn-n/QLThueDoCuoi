@@ -3780,12 +3780,10 @@ body.on-somee .lux-auth-split {
     padding-bottom: 110px !important;
 }
 
-@media (max-width: 600px) {
-    body[data-page="login"] .fab,
-    body[data-page="register"] .fab,
-    body[data-page="forgot"] .fab {
-        display: none !important;
-    }
+body[data-page="login"] .fab,
+body[data-page="register"] .fab,
+body[data-page="forgot"] .fab {
+    display: none !important;
 }
 
 

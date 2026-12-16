@@ -25,7 +25,7 @@ public sealed class LichHenController(LichHenService svc,ChiNhanhRepository cn,D
         }
         ModelState.AddModelError("",error);await LoadOptions();return View();
     }
-    [HttpPost] public async Task<IActionResult> Cancel(int id,string? lyDo,[FromServices] EmailThongBaoService emailSvc){
+    [HttpPost, IgnoreAntiforgeryToken] public async Task<IActionResult> Cancel(int id,string? lyDo,[FromServices] EmailThongBaoService emailSvc){
         if(string.IsNullOrWhiteSpace(lyDo)){TempData["DiemError"]="Cần nhập lý do hủy lịch.";return RedirectToAction(nameof(Details),new{id});}
         var ok=await svc.Huy(Tk(),id,lyDo);
         if(ok) await emailSvc.GuiChoTaiKhoanAsync(Tk(),"HUY_LICH_HEN",$"[Dragneel] Đã hủy lịch hẹn #{id}",$"Lịch hẹn thử đồ #{id} của bạn đã được hủy theo yêu cầu. Lý do: {lyDo}",maLichHen:id);
