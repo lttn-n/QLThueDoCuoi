@@ -10,7 +10,7 @@
 <div asp-validation-summary="ModelOnly" class="alert error" role="alert"></div>
 <div class="field">
 <label asp-for="TenDangNhap"></label>
-<input asp-for="TenDangNhap" type="text" autocomplete="username" maxlength="254" pattern="\s*([^\s@@]+@@[^\s@@]+\.[^\s@@]+|(\+?84|0)[0-9 .]{8,12})\s*" data-msg-pattern="Nhập email hợp lệ hoặc số điện thoại 10 số (bắt đầu bằng 0)." required />
+<input asp-for="TenDangNhap" type="text" autocomplete="username" maxlength="254" required />
 <span asp-validation-for="TenDangNhap" class="field-error"></span>
 </div>
 <div class="field">
