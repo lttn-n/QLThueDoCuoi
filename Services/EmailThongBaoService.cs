@@ -59,14 +59,15 @@ public sealed class EmailThongBaoService(
 
     async Task<bool> ThuGuiSmtpAsync(string toEmail, string tieuDe, string noiDung)
     {
-        var host = config["Smtp:Host"];
-        var user = config["Smtp:Username"];
-        var pass = config["Smtp:Password"];
+        var host = config["Smtp:Host"] ?? config["BienNhanMail:Host"];
+        var user = config["Smtp:Username"] ?? config["BienNhanMail:User"];
+        var pass = config["Smtp:Password"] ?? config["BienNhanMail:Password"];
         if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(pass))
             return false;
 
-        var port = int.TryParse(config["Smtp:Port"], out var p) ? p : 587;
-        var from = config["Smtp:From"] ?? user;
+        var portStr = config["Smtp:Port"] ?? config["BienNhanMail:Port"];
+        var port = int.TryParse(portStr, out var p) ? p : 587;
+        var from = config["Smtp:From"] ?? config["BienNhanMail:From"] ?? user;
 
         using var client = new SmtpClient(host, port)
         {

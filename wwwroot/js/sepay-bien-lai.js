@@ -1,7 +1,7 @@
 (() => {
   const root = document.getElementById('sp-root');
   if (!root) return;
-  const GRACE = 30000;                                   // đóng form QR mà chưa thấy tiền: đợi 30 giây rồi chuyển sang thất bại
+  const GRACE = 5000;                                    // đóng form QR mà chưa thấy tiền: đợi 5 giây rồi chuyển sang thất bại
   const ttl = Number(root.dataset.ttl || 900) * 1000;    // thời hạn mã QR
   const KEY = 'sepay-pay-' + root.dataset.ma;
   const $ = (sel) => root.querySelector(sel);
@@ -56,10 +56,10 @@
   root.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'close') { st.closedAt = Date.now(); save(); paint(); }
-    if (act === 'retry') {   // huỷ đơn chưa trả tiền, trả món về giỏ rồi về form xác nhận đơn để làm lại
-      e.target.closest('[data-act]').disabled = true;
-      try { sessionStorage.removeItem(KEY); } catch { }
-      document.getElementById('sp-redo').submit();
+    if (act === 'retry') {   // mở lại form QR thanh toán ngay cho đơn hiện tại, không cần điền lại thông tin
+      st = { start: Date.now() };
+      save();
+      paint();
     }
     const copy = e.target.closest('[data-copy]');
     if (copy) navigator.clipboard?.writeText(copy.dataset.copy).then(() => {

@@ -3787,3 +3787,10 @@ body.on-somee .lux-auth-split {
         display: none !important;
     }
 }
+
+
+/* Chừa khoảng trống cho overlay thanh toán SePay khi chạy trên Somee.com */
+body.on-somee .sp-overlay {
+    padding-bottom: 92px !important;
+    overflow-y: auto !important;
+}

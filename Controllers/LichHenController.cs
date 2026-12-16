@@ -17,14 +17,18 @@ public sealed class LichHenController(LichHenService svc,ChiNhanhRepository cn,D
         ViewBag.ChiNhanh=await cn.DanhSach();
         ViewBag.SanPham=await db.Query("SELECT MaSanPham,TenSanPham,KichThuoc FROM dbo.SanPham WHERE TrangThai=1 ORDER BY TenSanPham,KichThuoc");
     }
-    [HttpPost] public async Task<IActionResult> Create(int maSanPham,int maChiNhanh,string? hoTenLienHe,string? soDienThoaiLienHe,DateTime thoiDiemHen,string? ghiChu){
+    [HttpPost] public async Task<IActionResult> Create(int maSanPham,int maChiNhanh,string? hoTenLienHe,string? soDienThoaiLienHe,DateTime thoiDiemHen,string? ghiChu,[FromServices] EmailThongBaoService emailSvc){
         var error=await svc.Tao(Tk(),maSanPham,maChiNhanh,hoTenLienHe,soDienThoaiLienHe,thoiDiemHen,ghiChu);
-        if(error is null){TempData["DiemOk"]="Đặt lịch thành công.";return RedirectToAction(nameof(Index));}
+        if(error is null){
+            await emailSvc.GuiChoTaiKhoanAsync(Tk(),"DAT_LICH_HEN",$"[Dragneel] Đã tiếp nhận lịch hẹn thử đồ lúc {thoiDiemHen:dd/MM/yyyy HH:mm}",$"Xin chào {hoTenLienHe ?? "Quý khách"},\nDragneel đã ghi nhận lịch hẹn thử đồ của bạn vào lúc {thoiDiemHen:dd/MM/yyyy HH:mm}. Nhân viên sẽ xác nhận sớm nhất!");
+            TempData["DiemOk"]="Đặt lịch thành công.";return RedirectToAction(nameof(Index));
+        }
         ModelState.AddModelError("",error);await LoadOptions();return View();
     }
-    [HttpPost] public async Task<IActionResult> Cancel(int id,string? lyDo){
+    [HttpPost] public async Task<IActionResult> Cancel(int id,string? lyDo,[FromServices] EmailThongBaoService emailSvc){
         if(string.IsNullOrWhiteSpace(lyDo)){TempData["DiemError"]="Cần nhập lý do hủy lịch.";return RedirectToAction(nameof(Details),new{id});}
         var ok=await svc.Huy(Tk(),id,lyDo);
+        if(ok) await emailSvc.GuiChoTaiKhoanAsync(Tk(),"HUY_LICH_HEN",$"[Dragneel] Đã hủy lịch hẹn #{id}",$"Lịch hẹn thử đồ #{id} của bạn đã được hủy theo yêu cầu. Lý do: {lyDo}",maLichHen:id);
         TempData[ok?"DiemOk":"DiemError"]=ok?"Đã hủy lịch.":"Không thể hủy lịch này.";
         return RedirectToAction(nameof(Index));
     }

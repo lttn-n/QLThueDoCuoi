@@ -44,17 +44,22 @@ public sealed class DonThueController(DonThueKhachHangService svc, ThanhToanKhac
 
  // Khách hủy đơn từ cửa sổ "Hủy đơn hàng": chọn lý do (hoặc nhập lý do khác) rồi quay về danh sách đơn.
  [HttpPost,ValidateAntiForgeryToken]
- public async Task<IActionResult> Huy(int id,string? lyDo,string? lyDoKhac){
+ public async Task<IActionResult> Huy(int id,string? lyDo,string? lyDoKhac,[FromServices] EmailThongBaoService emailSvc){
     var ly=lyDo=="__khac"?lyDoKhac:lyDo;
-    try{await datDon.HuyDonAsync(Tk(),id,ly);TempData["ThongBao"]=$"Đã hủy đơn #{id}.";}
+    try{
+        await datDon.HuyDonAsync(Tk(),id,ly);
+        await emailSvc.GuiChoTaiKhoanAsync(Tk(),"HUY_DON",$"[Dragneel] Đã hủy đơn thuê #{id}",$"Đơn thuê #{id} của bạn đã được hủy thành công.",maDonThue:id);
+        TempData["ThongBao"]=$"Đã hủy đơn #{id}.";
+    }
     catch(InvalidOperationException ex){TempData["ThongBaoLoi"]=ex.Message;}
     return RedirectToAction(nameof(Index));
  }
 
  [HttpPost,ValidateAntiForgeryToken]
- public async Task<IActionResult> YeuCauDoiHang(int id,string lyDoDoi,[FromServices] VanChuyenService vcService){
+ public async Task<IActionResult> YeuCauDoiHang(int id,string lyDoDoi,[FromServices] VanChuyenService vcService,[FromServices] EmailThongBaoService emailSvc){
     try{
         await vcService.KhachYeuCauDoiHangAsync(id,Tk(),lyDoDoi);
+        await emailSvc.GuiChoTaiKhoanAsync(Tk(),"YEU_CAU_DOI_HANG",$"[Dragneel] Đã tiếp nhận yêu cầu đổi hàng đơn #{id}",$"Yêu cầu đổi hàng cho đơn #{id} (Lý do: {lyDoDoi}) đã được gửi tới nhân viên Dragneel.",maDonThue:id);
         TempData["ThongBao"]=$"Đã gửi yêu cầu đổi hàng cho đơn #{id}. Nhân viên sẽ duyệt và điều phối vận chuyển.";
     }catch(InvalidOperationException ex){TempData["ThongBaoLoi"]=ex.Message;}
     return RedirectToAction(nameof(Details),new{id});
